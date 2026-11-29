@@ -1,0 +1,17 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    # Reads from environment variables, then from backend/.env
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str
+
+    # multilingual-e5-small outputs 384-dim vectors (base: 768, large: 1024).
+    # The vector column below is created with this size, so changing the
+    # embedding model later means recreating the chunks table.
+    embedding_model: str = "intfloat/multilingual-e5-small"
+    embedding_dim: int = 384
+
+
+settings = Settings()
