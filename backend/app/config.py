@@ -13,5 +13,7 @@ class Settings(BaseSettings):
     embedding_model: str = "intfloat/multilingual-e5-small"
     embedding_dim: int = 384
 
+    max_upload_bytes: int = 10 * 1024 * 1024
+
 
 settings = Settings()
