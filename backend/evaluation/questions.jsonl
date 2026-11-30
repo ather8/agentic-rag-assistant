@@ -1,0 +1,15 @@
+{"id": "q01", "lang": "en", "answerable": true, "question": "What score do e5 models give to unrelated texts?", "file": "rag_guide.pdf", "pages": [1]}
+{"id": "q02", "lang": "en", "answerable": true, "question": "Which pgvector index builds a layered graph of neighbours?", "file": "rag_guide.pdf", "pages": [2]}
+{"id": "q03", "lang": "en", "answerable": true, "question": "What chunk size and overlap does the guide recommend?", "file": "rag_guide.pdf", "pages": [3]}
+{"id": "q04", "lang": "ar", "answerable": true, "question": "ما هي عاصمة مصر؟", "file": "rag_guide.pdf", "pages": [4]}
+{"id": "q05", "lang": "en", "answerable": true, "question": "How does RAG reduce invented answers?", "file": "rag_guide.pdf", "pages": [4]}
+{"id": "q06", "lang": "en", "answerable": true, "question": "What does the guide say about refusal behaviour?", "file": "rag_guide.pdf", "pages": [4, 5]}
+{"id": "q07", "lang": "en", "answerable": true, "question": "How big should an evaluation set be and what must it include?", "file": "rag_guide.pdf", "pages": [5]}
+{"id": "q08", "lang": "en", "answerable": true, "question": "Why should PDFs be chunked page by page?", "file": "rag_guide.pdf", "pages": [3]}
+{"id": "q09", "lang": "ar", "answerable": true, "question": "كيف يقلل أسلوب التوليد المعزز بالاسترجاع من الأخطاء؟", "file": "rag_guide.pdf", "pages": [4]}
+{"id": "q10", "lang": "ar", "answerable": true, "question": "ما الفرق بين فهرس HNSW وفهرس IVFFlat؟", "file": "rag_guide.pdf", "pages": [2]}
+{"id": "q11", "lang": "en", "answerable": true, "question": "Which prefixes do multilingual-e5 models expect?", "file": "rag_guide.pdf", "pages": [1]}
+{"id": "q12", "lang": "en", "answerable": false, "question": "What is the price of a Cloud Run instance?"}
+{"id": "q13", "lang": "en", "answerable": false, "question": "Who won the 2018 football World Cup?"}
+{"id": "q14", "lang": "ar", "answerable": false, "question": "ما هو سعر الاشتراك الشهري في خدمة الحوسبة السحابية؟"}
+{"id": "q15", "lang": "ar", "answerable": false, "question": "من هو مؤسس شركة جوجل؟"}
