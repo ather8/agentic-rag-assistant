@@ -1,24 +1,35 @@
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from datetime import datetime
+from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db import SessionLocal, init_db
 from app.embeddings import Embedder, get_embedder
+from app.generation import GenerationError, Generator, build_generator
 from app.ingest import ingest_document
-from app.models import Document
+from app.models import Chunk, Document
 from app.parsing import ParseError, UnsupportedFileType
+from app.retrieval import retrieve
+
+SNIPPET_CHARS = 200
+
+
+@lru_cache
+def get_generator_dep() -> Generator:
+    return build_generator(settings)
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    get_generator_dep()  # fail at startup, not on the first question, if the config is wrong
     yield
 
 
@@ -36,6 +47,7 @@ def get_embedder_dep() -> Embedder:
 
 SessionDep = Annotated[Session, Depends(get_session)]
 EmbedderDep = Annotated[Embedder, Depends(get_embedder_dep)]
+GeneratorDep = Annotated[Generator, Depends(get_generator_dep)]
 
 
 class DocumentOut(BaseModel):
@@ -46,6 +58,44 @@ class DocumentOut(BaseModel):
     content_type: str | None
     n_chunks: int
     created_at: datetime
+
+
+class AskRequest(BaseModel):
+    question: str = Field(max_length=2000)
+    top_k: int = Field(default=5, ge=1, le=20)
+
+    @field_validator("question")
+    @classmethod
+    def not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("question must not be blank")
+        return value
+
+
+class SourceOut(BaseModel):
+    n: int  # the [n] number used in the answer
+    chunk_id: int
+    filename: str
+    page: int | None
+    score: float
+    snippet: str
+    cited: bool  # True if the answer actually cites this passage
+
+
+class AskResponse(BaseModel):
+    answer: str
+    grounded: bool
+    sources: list[SourceOut]
+
+
+class ChunkOut(BaseModel):
+    chunk_id: int
+    document_id: int
+    filename: str
+    page: int | None
+    chunk_index: int
+    content: str
 
 
 @app.get("/health")
@@ -84,3 +134,56 @@ def delete_document(document_id: int, session: SessionDep) -> None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found.")
     session.delete(document)
     session.commit()
+
+
+@app.post("/ask", response_model=AskResponse)
+def ask(
+    body: AskRequest, session: SessionDep, embedder: EmbedderDep, generator: GeneratorDep
+) -> AskResponse:
+    passages = retrieve(session, embedder, body.question, body.top_k)
+    try:
+        answer = generator.generate(body.question, passages)
+    except GenerationError as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+
+    cited = set(answer.cited)
+    # Sources are returned even for a refusal: the evaluation needs to see what was retrieved.
+    sources = [
+        SourceOut(
+            n=n,
+            chunk_id=p.chunk_id,
+            filename=p.filename,
+            page=p.page,
+            score=p.score,
+            snippet=p.content[:SNIPPET_CHARS],
+            cited=n in cited,
+        )
+        for n, p in enumerate(passages, start=1)
+    ]
+    return AskResponse(answer=answer.text, grounded=answer.grounded, sources=sources)
+
+
+@app.get("/sources/{chunk_id}", response_model=ChunkOut)
+def get_source(chunk_id: int, session: SessionDep) -> ChunkOut:
+    row = session.execute(
+        select(
+            Chunk.id,
+            Chunk.document_id,
+            Document.filename,
+            Chunk.page,
+            Chunk.chunk_index,
+            Chunk.content,
+        )
+        .join(Document, Document.id == Chunk.document_id)
+        .where(Chunk.id == chunk_id)
+    ).one_or_none()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Source not found.")
+    return ChunkOut(
+        chunk_id=row.id,
+        document_id=row.document_id,
+        filename=row.filename,
+        page=row.page,
+        chunk_index=row.chunk_index,
+        content=row.content,
+    )
