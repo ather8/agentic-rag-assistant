@@ -103,3 +103,18 @@ def test_pdf_with_no_text_raises_no_text():
 def test_garbage_pdf_raises_parse_error():
     with pytest.raises(ParseError):
         parse_document("a.pdf", b"this is not a pdf")
+
+
+def test_pdf_arabic_presentation_forms_are_normalised(monkeypatch):
+    class FakePage:
+        def extract_text(self):
+            return "\ufe8d\ufedf"  # alef + lam as stored in PDFs (presentation forms)
+
+    class FakeReader:
+        is_encrypted = False
+
+        def __init__(self, _stream):
+            self.pages = [FakePage()]
+
+    monkeypatch.setattr("app.parsing.PdfReader", FakeReader)
+    assert parse_document("a.pdf", b"x") == [(1, "\u0627\u0644")]

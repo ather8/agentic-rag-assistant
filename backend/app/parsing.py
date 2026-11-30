@@ -1,3 +1,4 @@
+import unicodedata
 from io import BytesIO
 from pathlib import PurePath
 
@@ -65,7 +66,10 @@ def _parse_pdf(data: bytes) -> list[tuple[int | None, str]]:
             raise ParseError("Password-protected PDFs are not supported.")
         pages = []
         for number, page in enumerate(reader.pages, start=1):
-            text = _clean(page.extract_text() or "")
+            # PDFs store Arabic as "presentation forms" (distinct code points per letter
+            # shape); NFKC maps them back to normal letters so search and the model see
+            # ordinary Arabic.
+            text = _clean(unicodedata.normalize("NFKC", page.extract_text() or ""))
             if text:
                 pages.append((number, text))
         return pages
