@@ -15,5 +15,8 @@ class Settings(BaseSettings):
 
     max_upload_bytes: int = 10 * 1024 * 1024
 
+    gemini_api_key: str | None = None
+    gemini_model: str | None = None
+
 
 settings = Settings()
