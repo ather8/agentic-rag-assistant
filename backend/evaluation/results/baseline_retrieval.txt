@@ -1,0 +1,25 @@
+﻿id   lang answerable rank  top score top source
+q01  en   True       1     0.860     rag_guide.pdf p.1
+q02  en   True       1     0.857     rag_guide.pdf p.2
+q03  en   True       1     0.863     rag_guide.pdf p.3
+q04  ar   True       1     0.834     rag_guide.pdf p.4
+q05  en   True       2     0.858     rag_guide.pdf p.5
+q06  en   True       1     0.785     rag_guide.pdf p.5
+q07  en   True       1     0.857     rag_guide.pdf p.5
+q08  en   True       1     0.895     rag_guide.pdf p.3
+q09  ar   True       1     0.909     rag_guide.pdf p.4
+q10  ar   True       2     0.790     rag_guide.pdf p.4
+q11  en   True       1     0.887     rag_guide.pdf p.1
+q12  en   False      -     0.773     rag_guide.pdf p.2
+q13  en   False      -     0.705     rag_guide.pdf p.1
+q14  ar   False      -     0.757     rag_guide.pdf p.4
+q15  ar   False      -     0.744     rag_guide.pdf p.4
+
+Answerable: 11   Unanswerable: 4
+hit@1: 0.818
+hit@3: 1.000
+  ar: hit@1 0.667  hit@3 1.000
+  en: hit@1 0.875  hit@3 1.000
+answerable_top_score: min 0.785  mean 0.854  max 0.909
+unanswerable_top_score: min 0.705  mean 0.745  max 0.773
+One score cutoff separates answerable from unanswerable: True

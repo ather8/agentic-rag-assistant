@@ -68,7 +68,8 @@ Database tests need `TEST_DATABASE_URL`; CI provides a pgvector Postgres contain
 - Ingestion is synchronous; background jobs are planned.
 - Scanned PDFs are not supported (no OCR). Arabic text extraction from PDFs can come out garbled.
 - Gemini integration is implemented but has not been verified against the live API yet.
-- No evaluation results yet. e5 similarity scores are compressed (unrelated text still scores
-  about 0.77), so a relevance cutoff has to be calibrated on a real question set, which is
-  the next phase.
+- Retrieval evaluation so far is small: 15 questions over one 5-page document
+  (hit@1 0.82, hit@3 1.00; see `evaluation/results/`). e5 scores are compressed (unrelated
+  text scores 0.70 to 0.77, correct passages 0.79 to 0.91), so a refusal cutoff is not
+  trusted yet and will be calibrated on a larger set.
 - Uploads are buffered by the server before the size check runs; use a proxy limit in production.
