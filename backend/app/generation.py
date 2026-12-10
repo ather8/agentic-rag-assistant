@@ -35,13 +35,17 @@ class Generator(Protocol):
     def generate(self, question: str, passages: "list[RetrievedChunk]") -> Answer: ...
 
 
+def format_passage(n: int, passage: "RetrievedChunk") -> str:
+    p = passage
+    where = p.filename if p.page is None else f"{p.filename}, page {p.page}"
+    # Filenames and passage text come from uploads: neither may break out of the tag
+    where = where.replace('"', "'").replace("<", "(").replace(">", ")")
+    content = p.content.replace("</passage", "<\\/passage")
+    return f'<passage n="{n}" source="{where}">\n{content}\n</passage>'
+
+
 def build_prompt(question: str, passages: "list[RetrievedChunk]") -> str:
-    blocks = []
-    for n, p in enumerate(passages, start=1):
-        where = p.filename if p.page is None else f"{p.filename}, page {p.page}"
-        # Stop passage text from closing its own tag and posing as instructions
-        content = p.content.replace("</passage", "<\\/passage")
-        blocks.append(f'<passage n="{n}" source="{where}">\n{content}\n</passage>')
+    blocks = [format_passage(n, p) for n, p in enumerate(passages, start=1)]
     return "\n\n".join(blocks) + f"\n\nQuestion: {question}"
 
 
@@ -50,7 +54,7 @@ def parse_citations(text: str, n_passages: int) -> list[int]:
     return sorted(n for n in found if 1 <= n <= n_passages)
 
 
-def _is_refusal(text: str) -> bool:
+def is_refusal(text: str) -> bool:
     return text.strip().rstrip(".").lower() == NO_ANSWER.rstrip(".").lower()
 
 
@@ -110,7 +114,7 @@ class GeminiGenerator:
             raise GenerationError("Language model returned no usable answer.") from exc
         if not text:
             raise GenerationError("Language model returned an empty answer.")
-        if _is_refusal(text):
+        if is_refusal(text):
             return Answer(NO_ANSWER, grounded=False, cited=[])
         return Answer(text, grounded=True, cited=parse_citations(text, len(passages)))
 
