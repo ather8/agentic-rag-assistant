@@ -13,3 +13,5 @@ SQLAlchemy==2.1.9
 typing-inspection==0.4.5
 typing_extensions==4.16.0
 uvicorn==0.55.0
+langgraph==1.2.24
+langchain-core==1.8.5
