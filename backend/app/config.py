@@ -1,3 +1,4 @@
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,6 +18,9 @@ class Settings(BaseSettings):
 
     gemini_api_key: str | None = None
     gemini_model: str | None = None
+
+    openrouter_api_key: SecretStr | None = None
+    openrouter_model: str | None = None
 
 
 settings = Settings()
