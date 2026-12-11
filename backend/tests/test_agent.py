@@ -2,7 +2,7 @@ import pytest
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
-from app.agent import AGENT_PROMPT, MAX_SEARCHES, build_agent
+from app.agent import AGENT_PROMPT, MAX_TOOL_CALLS, build_agent
 from app.generation import NO_ANSWER
 from app.ingest import ingest_document
 from app.retrieval import RetrievedChunk, retrieve
@@ -69,9 +69,9 @@ def test_refusals(replies):
 
 def test_search_limit_stops_the_loop():
     queries = []
-    replies = [ask_for("again", f"c{i}") for i in range(MAX_SEARCHES + 1)]
+    replies = [ask_for("again", f"c{i}") for i in range(MAX_TOOL_CALLS + 1)]
     _, result = run(replies, lambda q: queries.append(q) or [chunk(1)])
-    assert len(queries) == MAX_SEARCHES
+    assert len(queries) == MAX_TOOL_CALLS
     assert result["messages"][-1].text == NO_ANSWER
     assert not result["messages"][-1].tool_calls
 
