@@ -40,7 +40,8 @@ def test_fetch_error_is_reported_to_the_model():
         raise FetchError("The page is too large.")
 
     result = run(f"Read {URL}", URL, fail)
-    assert result["messages"][2].text == "The page is too large."
+    assert "The page is too large." in result["messages"][2].text
+    assert "status=error" in result["messages"][2].text
     assert result["messages"][-1].text == NO_ANSWER
 
 

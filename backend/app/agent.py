@@ -15,6 +15,7 @@ from app.generation import (
     is_refusal,
 )
 from app.retrieval import RetrievedChunk
+from app.toolkit import wrap_untrusted
 from app.web_fetch import FetchError, Page, fetch_url
 
 AGENT_PROMPT = SYSTEM_PROMPT + (
@@ -127,25 +128,27 @@ def build_agent(
                 blocks.append(format_passage(ids.index(passage.chunk_id) + 1, passage))
             return "\n\n".join(blocks) or "No passages found."
 
-        def run(name: str, args: dict) -> str:
+        def run(name: str, args: dict) -> tuple[str, str]:
+            """The tool output and its status."""
             query, url = args.get("query"), args.get("url")
             if name == "search_documents" and isinstance(query, str):
-                return numbered(search(query[:2000]))
+                return numbered(search(query[:2000])), "ok"
             if name != "fetch_page" or not isinstance(url, str):
-                return "Invalid tool call."
+                return "Invalid tool call.", "error"
             if url not in allowed:
-                return "Only URLs from the user's question can be fetched."
+                return "Only URLs from the user's question can be fetched.", "error"
             try:
                 page = fetch(url)
             except FetchError as exc:
-                return str(exc)
+                return str(exc), "error"
             text = page.text[:MAX_PAGE_CHARS]
-            return numbered([WebPassage(page.url, text)] if text else [])
+            return numbered([WebPassage(page.url, text)] if text else []), "ok"
 
-        results = [
-            ToolMessage(run(call["name"], call["args"]), tool_call_id=call["id"])
-            for call in state["messages"][-1].tool_calls
-        ]
+        results = []
+        for call in state["messages"][-1].tool_calls:
+            output, status = run(call["name"], call["args"])
+            wrapped = wrap_untrusted(call["name"], output, status=status)
+            results.append(ToolMessage(wrapped, tool_call_id=call["id"]))
         return {"messages": results, "passages": passages}
 
     def refuse(state: AgentState) -> dict:
