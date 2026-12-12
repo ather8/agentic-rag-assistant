@@ -1,0 +1,80 @@
+.main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+}
+
+.form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.input {
+  font: inherit;
+  padding: 0.75rem;
+  min-height: 5rem;
+  border: 1px solid #888;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  resize: vertical;
+}
+
+.button {
+  font: inherit;
+  justify-self: start;
+  padding: 0.5rem 1.25rem;
+  border: 0;
+  border-radius: 8px;
+  background: #2563eb;
+  color: white;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.answer {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 1px solid #888;
+  border-radius: 8px;
+  white-space: pre-wrap;
+}
+
+.warning {
+  margin-top: 0.5rem;
+  color: #b45309;
+}
+
+.error {
+  margin-top: 1rem;
+  color: #b91c1c;
+}
+
+.sources {
+  margin-top: 1rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.source {
+  padding: 0.75rem;
+  border: 1px solid #8884;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.cited {
+  border-color: #16a34a;
+}
+
+.snippet {
+  margin: 0.25rem 0 0;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
