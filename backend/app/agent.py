@@ -7,7 +7,13 @@ from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from app.generation import NO_ANSWER, SYSTEM_PROMPT, format_passage, is_refusal
+from app.generation import (
+    NO_ANSWER,
+    SYSTEM_PROMPT,
+    GenerationError,
+    format_passage,
+    is_refusal,
+)
 from app.retrieval import RetrievedChunk
 from app.web_fetch import FetchError, Page, fetch_url
 
@@ -56,6 +62,15 @@ class WebPassage:
     @property
     def chunk_id(self) -> str:
         return self.url
+    
+
+class ModelError(GenerationError):
+    """The chat model call failed (safe to show a user)."""
+
+    def __init__(self, busy: bool):
+        self.busy = busy  # True when the provider is rate limiting
+        reason = "is busy, try again later" if busy else "request failed"
+        super().__init__(f"The language model {reason}.")
 
 
 Search = Callable[[str], list[RetrievedChunk]]
@@ -90,7 +105,11 @@ def build_agent(
         if _allowed_urls(state["messages"]):
             tools.append(FETCH_TOOL)
         messages = [SystemMessage(AGENT_PROMPT), *state["messages"]]
-        reply = model.bind_tools(tools).invoke(messages)
+        try:
+            reply = model.bind_tools(tools).invoke(messages)
+        except Exception as exc:
+            # Provider details stay out of the message: they may contain request data
+            raise ModelError(busy=getattr(exc, "status_code", None) == 429) from exc
         return {"messages": [reply]}
 
     def run_tools(state: AgentState) -> dict:

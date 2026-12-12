@@ -1,19 +1,30 @@
+import re
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.agent import ModelError, WebPassage, build_agent
 from app.config import settings
 from app.db import SessionLocal, init_db
 from app.embeddings import Embedder, get_embedder
-from app.generation import GenerationError, Generator, build_generator
+from app.generation import (
+    GenerationError,
+    Generator,
+    build_generator,
+    is_refusal,
+    parse_citations,
+)
 from app.ingest import ingest_document
+from app.llm import build_chat_model
 from app.models import Chunk, Document
 from app.parsing import ParseError, UnsupportedFileType
 from app.retrieval import retrieve
@@ -24,6 +35,11 @@ SNIPPET_CHARS = 200
 @lru_cache
 def get_generator_dep() -> Generator:
     return build_generator(settings)
+
+
+@lru_cache
+def get_agent_model_dep() -> BaseChatModel | None:
+    return build_chat_model(settings)
 
 
 @asynccontextmanager
@@ -48,6 +64,7 @@ def get_embedder_dep() -> Embedder:
 SessionDep = Annotated[Session, Depends(get_session)]
 EmbedderDep = Annotated[Embedder, Depends(get_embedder_dep)]
 GeneratorDep = Annotated[Generator, Depends(get_generator_dep)]
+AgentModelDep = Annotated[BaseChatModel | None, Depends(get_agent_model_dep)]
 
 
 class DocumentOut(BaseModel):
@@ -87,6 +104,25 @@ class AskResponse(BaseModel):
     answer: str
     grounded: bool
     sources: list[SourceOut]
+
+
+class AgentSourceOut(BaseModel):
+    n: int  # the [n] number used in the answer
+    kind: Literal["document", "web"]
+    title: str  # filename, or the URL of a web page
+    chunk_id: int | None  # None for web pages
+    page: int | None
+    snippet: str
+    cited: bool
+
+
+class AgentResponse(BaseModel):
+    answer: str
+    grounded: bool  # False when the agent declined to answer
+    # Do all [n] in the answer point to real sources, with at least one? None if declined.
+    # This does not prove that the source supports the claim.
+    citations_ok: bool | None
+    sources: list[AgentSourceOut]
 
 
 class ChunkOut(BaseModel):
@@ -161,6 +197,49 @@ def ask(
         for n, p in enumerate(passages, start=1)
     ]
     return AskResponse(answer=answer.text, grounded=answer.grounded, sources=sources)
+
+
+@app.post("/agent/ask", response_model=AgentResponse)
+def agent_ask(
+    body: AskRequest, session: SessionDep, embedder: EmbedderDep, model: AgentModelDep
+) -> AgentResponse:
+    if model is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Agent mode is not configured.")
+
+    def search(query: str):
+        return retrieve(session, embedder, query, body.top_k)
+
+    try:
+        result = build_agent(model, search).invoke({"messages": [HumanMessage(body.question)]})
+    except ModelError as exc:
+        code = 503 if exc.busy else 502
+        raise HTTPException(code, str(exc)) from exc
+
+    answer = result["messages"][-1].text.strip()
+    passages = result.get("passages", [])
+    grounded = not is_refusal(answer)
+    cited = set(parse_citations(answer, len(passages))) if grounded else set()
+    numbers = {int(n) for n in re.findall(r"\[(\d+)\]", answer)}
+    sources = []
+    for n, p in enumerate(passages, start=1):
+        web = isinstance(p, WebPassage)
+        sources.append(
+            AgentSourceOut(
+                n=n,
+                kind="web" if web else "document",
+                title=p.filename,
+                chunk_id=None if web else p.chunk_id,
+                page=p.page,
+                snippet=p.content[:SNIPPET_CHARS],
+                cited=n in cited,
+            )
+        )
+    return AgentResponse(
+        answer=answer,
+        grounded=grounded,
+        citations_ok=bool(numbers) and numbers == cited if grounded else None,
+        sources=sources,
+    )
 
 
 @app.get("/sources/{chunk_id}", response_model=ChunkOut)
