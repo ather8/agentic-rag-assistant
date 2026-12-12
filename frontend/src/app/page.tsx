@@ -52,7 +52,10 @@ async function askAgent(question: string): Promise<AgentAnswer> {
 async function uploadDocument(file: File): Promise<UploadedDocument> {
   const form = new FormData();
   form.append("file", file); // the browser adds the multipart Content-Type itself
-  const response = await fetch("/api/documents", { method: "POST", body: form });
+  const response = await fetch("/api/documents", {
+    method: "POST",
+    body: form,
+  });
   if (!response.ok) {
     throw new Error(await errorMessage(response, "Upload failed."));
   }
@@ -207,7 +210,9 @@ export default function Home() {
           )}
           {result.sources.length > 0 && (
             <>
-              <h2>Sources</h2>
+              <h2>
+                {result.grounded ? "Sources" : "Passages searched (none used)"}
+              </h2>
               <ul className={styles.sources}>
                 {result.sources.map((s) => (
                   <li
