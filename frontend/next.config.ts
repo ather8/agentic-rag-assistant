@@ -9,8 +9,13 @@ const nextConfig: NextConfig = {
     proxyTimeout: 90_000, // the model can be slow; the default is 30 s
   },
   async rewrites() {
-    // Only what the page needs is exposed. Delete and upload stay unreachable from here.
-    return [{ source: "/api/agent/ask", destination: `${backend}/agent/ask` }];
+    // Only what the page needs is exposed; deleting documents stays unreachable from here.
+    // There is no authentication yet, so run this on your own machine only.
+    // Rewrites ignore the HTTP method, so GET /api/documents (the list) is reachable too.
+    return [
+      { source: "/api/agent/ask", destination: `${backend}/agent/ask` },
+      { source: "/api/documents", destination: `${backend}/documents` },
+    ];
   },
 };
 

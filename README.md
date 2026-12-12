@@ -80,9 +80,11 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The page sends questions to `/api/agent/ask`, which Next.js
-forwards to the backend (`BACKEND_URL`, default `http://127.0.0.1:8000`). Only that one route
-is forwarded. Uploading documents is done through `/docs` for now.
+Open http://localhost:3000. The page lets you upload a document (`.txt`, `.md` or `.pdf`, up
+to 10 MB) and ask questions about it. Next.js forwards two routes to the backend
+(`BACKEND_URL`, default `http://127.0.0.1:8000`): `/api/agent/ask` for questions and
+`/api/documents` for uploads. Deleting documents is not exposed. There is no authentication
+yet, so run this locally only.
 
 | Variable                                 | Required         | Meaning                                                                                         |
 | ---------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------- |
