@@ -49,9 +49,28 @@ def build_prompt(question: str, passages: "list[RetrievedChunk]") -> str:
     return "\n\n".join(blocks) + f"\n\nQuestion: {question}"
 
 
+# [2], [1, 3], [1-3]: digits, commas (also the Arabic comma) and any dash character.
+# Models often use a non-breaking hyphen or an en dash inside ranges.
+_CITATION_GROUP = re.compile(r"\[([\d\s,\u060c\-\u2010-\u2015\u2212]+)\]")
+_DASH = re.compile(r"[\-\u2010-\u2015\u2212]")
+_MAX_RANGE = 20  # ignore absurd ranges such as [1-99999]
+
+
+def cited_numbers(text: str) -> set[int]:
+    """Every source number the text points to, e.g. "[1, 3] and [4-5]" -> {1, 3, 4, 5}."""
+    numbers: set[int] = set()
+    for group in _CITATION_GROUP.findall(text):
+        for part in re.split(r"[,\u060c]", group):
+            bounds = [int(x) for x in _DASH.split(part) if x.strip().isdigit()]
+            if len(bounds) == 1:
+                numbers.add(bounds[0])
+            elif len(bounds) == 2 and 0 <= bounds[1] - bounds[0] < _MAX_RANGE:
+                numbers.update(range(bounds[0], bounds[1] + 1))
+    return numbers
+
+
 def parse_citations(text: str, n_passages: int) -> list[int]:
-    found = {int(m) for m in re.findall(r"\[(\d+)\]", text)}
-    return sorted(n for n in found if 1 <= n <= n_passages)
+    return sorted(n for n in cited_numbers(text) if 1 <= n <= n_passages)
 
 
 def is_refusal(text: str) -> bool:

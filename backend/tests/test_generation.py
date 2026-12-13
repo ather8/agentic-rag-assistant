@@ -11,6 +11,7 @@ from app.generation import (
     GenerationError,
     build_generator,
     build_prompt,
+    cited_numbers,
     parse_citations,
 )
 from app.retrieval import RetrievedChunk
@@ -72,6 +73,19 @@ def test_system_prompt_has_the_fixed_refusal_and_untrusted_rule():
 
 def test_parse_citations_ignores_out_of_range_and_duplicates():
     assert parse_citations("A [2] and B [1][2] and C [9] and [0]", 3) == [1, 2]
+
+
+def test_parse_citations_understands_lists_and_ranges():
+    assert parse_citations("A [1, 3] and B [2-4]", 5) == [1, 2, 3, 4]
+
+
+def test_parse_citations_accepts_any_dash_character():
+    # non-breaking hyphen and en dash, both seen in real model output
+    assert parse_citations("see [1\u20113] and [4\u20135]", 5) == [1, 2, 3, 4, 5]
+
+
+def test_parse_citations_ignores_absurd_ranges():
+    assert cited_numbers("[1-99999]") == set()
 
 
 # ---- extractive ---------------------------------------------------------
