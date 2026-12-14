@@ -23,7 +23,9 @@ def test_real_question_file_is_well_formed():
     for x in questions:
         assert x.question.strip()
         if x.answerable:
-            assert x.file and x.pages
+            assert x.file
+            if x.file.endswith(".pdf"):
+                assert x.pages  # PDF questions name the page that holds the answer
 
 
 def test_load_questions_parses_lines_and_skips_blanks(tmp_path):
