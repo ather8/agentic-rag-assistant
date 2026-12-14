@@ -118,3 +118,39 @@ def test_pdf_arabic_presentation_forms_are_normalised(monkeypatch):
 
     monkeypatch.setattr("app.parsing.PdfReader", FakeReader)
     assert parse_document("a.pdf", b"x") == [(1, "\u0627\u0644")]
+
+
+def _stub_pdf_text(monkeypatch, text):
+    class FakePage:
+        def extract_text(self):
+            return text
+
+    class FakeReader:
+        is_encrypted = False
+
+        def __init__(self, _stream):
+            self.pages = [FakePage()]
+
+    monkeypatch.setattr("app.parsing.PdfReader", FakeReader)
+
+
+def test_pdf_persian_letter_shapes_become_standard_arabic(monkeypatch):
+    # Farsi yeh medial form + heh doachashmee, then Farsi kaf: what some PDF fonts produce.
+    _stub_pdf_text(monkeypatch, "\u06be\ufbff\u06a9")
+    assert parse_document("a.pdf", b"x") == [(1, "\u0647\u064a\u0643")]
+
+
+def test_pdf_lam_alef_ligature_keeps_letter_order(monkeypatch):
+    _stub_pdf_text(monkeypatch, "\ufef7")  # lam-alef-with-hamza ligature
+    assert parse_document("a.pdf", b"x") == [(1, "\u0644\u0623")]
+
+
+def test_real_arabic_pdf_has_standard_letters():
+    from pathlib import Path
+
+    pdf = Path(__file__).parent.parent / "evaluation" / "docs" / "ar_cloud_computing.pdf"
+    if not pdf.exists():
+        pytest.skip("evaluation document not present")
+    text = " ".join(page for _, page in parse_document(pdf.name, pdf.read_bytes()))
+    assert not set(text) & set("\u06cc\u06a9\u06be\u06c1")  # no Persian look-alikes
+    assert "\u0627\u0644\u0623\u0646\u0638\u0645\u0629" in text  # "الأنظمة", not "األنظمة"

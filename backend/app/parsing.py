@@ -25,6 +25,26 @@ def _clean(text: str) -> str:
     return text.replace("\x00", "").strip()
 
 
+# Some PDF fonts (for example Chrome's "Save as PDF" of Wikipedia pages) store Arabic letters
+# with the glyph shapes of Persian/Urdu letters. After NFKC they become Persian code points, so
+# an ordinary Arabic query would not match the stored text. Map them back to standard Arabic.
+# (This would also alter genuinely Persian or Urdu PDFs; this app targets Arabic and English.)
+_PERSIAN_TO_ARABIC = str.maketrans(
+    {
+        "\u06cc": "\u064a",  # Farsi yeh -> yeh
+        "\u06a9": "\u0643",  # Farsi kaf -> kaf
+        "\u06be": "\u0647",  # heh doachashmee -> heh
+        "\u06c1": "\u0647",  # heh goal -> heh
+    }
+)
+
+
+def _normalise_pdf_text(text: str) -> str:
+    # PDFs store Arabic as "presentation forms" (distinct code points per letter shape);
+    # NFKC maps them back to normal letters so search and the model see ordinary Arabic.
+    return _clean(unicodedata.normalize("NFKC", text).translate(_PERSIAN_TO_ARABIC))
+
+
 def parse_document(filename: str, data: bytes) -> list[tuple[int | None, str]]:
     """Turn an uploaded file into (page, text) pairs.
 
@@ -66,10 +86,7 @@ def _parse_pdf(data: bytes) -> list[tuple[int | None, str]]:
             raise ParseError("Password-protected PDFs are not supported.")
         pages = []
         for number, page in enumerate(reader.pages, start=1):
-            # PDFs store Arabic as "presentation forms" (distinct code points per letter
-            # shape); NFKC maps them back to normal letters so search and the model see
-            # ordinary Arabic.
-            text = _clean(unicodedata.normalize("NFKC", page.extract_text() or ""))
+            text = _normalise_pdf_text(page.extract_text() or "")
             if text:
                 pages.append((number, text))
         return pages
