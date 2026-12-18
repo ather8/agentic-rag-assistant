@@ -95,3 +95,34 @@ def test_summary_without_unanswerable_questions():
 def test_summary_of_nothing_does_not_crash():
     s = summarise([])
     assert s["hit_rate"] == {1: None, 3: None}
+
+
+def test_load_questions_parses_richer_answer_labels(tmp_path):
+    path = tmp_path / "q.jsonl"
+    path.write_text(
+        (
+            '{"id":"a","question":"Q?","lang":"en","answerable":true,'
+            '"file":"guide.pdf","pages":[2],'
+            '"must_contain":[["1997"],["Chellappa","شيلابا"]],'
+            '"also_accept":["other.md"]}\n'
+        ),
+        encoding="utf-8",
+    )
+
+    [question] = load_questions(path)
+
+    assert question.must_contain == (("1997",), ("Chellappa", "شيلابا"))
+    assert question.also_accept == ("other.md",)
+
+
+def test_load_questions_defaults_richer_labels(tmp_path):
+    path = tmp_path / "q.jsonl"
+    path.write_text(
+        '{"id":"a","question":"Q?","lang":"en","answerable":false}\n',
+        encoding="utf-8",
+    )
+
+    [question] = load_questions(path)
+
+    assert question.must_contain == ()
+    assert question.also_accept == ()

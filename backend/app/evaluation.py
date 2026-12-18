@@ -16,7 +16,9 @@ class Question:
     lang: str  # "en" or "ar": the language the question is written in
     answerable: bool
     file: str | None = None  # document that holds the answer
-    pages: tuple[int, ...] = ()  # accepted pages (empty = any page of that file)
+    pages: tuple[int, ...] = ()  # accepted pages (empty = any page)
+    must_contain: tuple[tuple[str, ...], ...] = ()
+    also_accept: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -31,15 +33,28 @@ class Result:
 def load_questions(path: Path) -> list[Question]:
     """Read a JSON Lines file, one question per line."""
     questions = []
-    for line_no, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), start=1):
+    for line_no, line in enumerate(
+        path.read_text(encoding="utf-8-sig").splitlines(), start=1
+    ):
         if not line.strip():
             continue
+
         data = json.loads(line)
         for key in ("id", "question", "lang", "answerable"):
             if key not in data:
                 raise ValueError(f"{path.name} line {line_no}: missing '{key}'")
+
         if data["answerable"] and not data.get("file"):
-            raise ValueError(f"{path.name} line {line_no}: answerable question needs 'file'")
+            raise ValueError(
+                f"{path.name} line {line_no}: answerable question needs 'file'"
+            )
+
+        must_contain = tuple(
+            tuple(str(option) for option in group)
+            for group in data.get("must_contain", [])
+        )
+        also_accept = tuple(str(filename) for filename in data.get("also_accept", []))
+
         questions.append(
             Question(
                 id=data["id"],
@@ -48,8 +63,11 @@ def load_questions(path: Path) -> list[Question]:
                 answerable=data["answerable"],
                 file=data.get("file"),
                 pages=tuple(data.get("pages", [])),
+                must_contain=must_contain,
+                also_accept=also_accept,
             )
         )
+
     return questions
 
 
@@ -64,7 +82,12 @@ def evaluate(
         hit_rank = None
         if q.answerable:
             for rank, chunk in enumerate(retrieved, start=1):
-                if chunk.filename == q.file and (not q.pages or chunk.page in q.pages):
+                accepted_files = (q.file, *q.also_accept)
+                if chunk.filename in accepted_files and (
+                    not q.pages
+                    or chunk.filename != q.file
+                    or chunk.page in q.pages
+                ):
                     hit_rank = rank
                     break
         best = retrieved[0] if retrieved else None
