@@ -34,3 +34,25 @@
 {"id": "q34", "lang": "en", "answerable": false, "question": "Which version of pgvector first added HNSW indexes?"}
 {"id": "q35", "lang": "en", "answerable": false, "question": "What is the maximum value I can set for hnsw.ef_search?"}
 {"id": "q36", "lang": "en", "answerable": false, "question": "How do I deploy pgvector on Kubernetes?"}
+{"id": "q37", "lang": "ar", "answerable": true, "question": "في أي عام أطلقت أمازون خدمة أمازون ويب (Amazon Web Services)؟", "file": "ar_cloud_computing.pdf", "pages": [4]}
+{"id": "q38", "lang": "ar", "answerable": true, "question": "من هو العالم الذي ورد أنه استخدم مصطلح «حوسبة سحابية» لأول مرة في إحدى محاضراته، ومتى؟", "file": "ar_cloud_computing.pdf", "pages": [4]}
+{"id": "q39", "lang": "ar", "answerable": true, "question": "أي جهة قدمت تعريفاً أكثر موضوعية وتخصيصاً للحوسبة السحابية؟", "file": "ar_cloud_computing.pdf", "pages": [2]}
+{"id": "q40", "lang": "ar", "answerable": true, "question": "ما هما أهم مكونين في بنية الحوسبة السحابية؟", "file": "ar_cloud_computing.pdf", "pages": [3]}
+{"id": "q41", "lang": "ar", "answerable": true, "question": "ما عنوان الكتاب الذي نشره دوغلاس بارخيل عام 1966؟", "file": "ar_cloud_computing.pdf", "pages": [3]}
+{"id": "q42", "lang": "ar", "answerable": true, "question": "في أي ورشة عمل تأسس المجال الحديث لبحوث الذكاء الاصطناعي، وفي أي سنة؟", "file": "ar_artificial_intelligence.pdf", "pages": [1, 2]}
+{"id": "q43", "lang": "ar", "answerable": true, "question": "من صاغ مصطلح «الذكاء الاصطناعي» ومتى؟", "file": "ar_artificial_intelligence.pdf", "pages": [1, 2]}
+{"id": "q44", "lang": "ar", "answerable": true, "question": "ما نسبة الخطأ التي حققها نموذج «أليكس نت» في مسابقة «إيميج نت»؟", "file": "ar_artificial_intelligence.pdf", "pages": [3]}
+{"id": "q45", "lang": "ar", "answerable": true, "question": "ما عنوان الورقة البحثية التي قدمت بنية المحوّل عام 2017؟", "file": "ar_artificial_intelligence.pdf", "pages": [4]}
+{"id": "q46", "lang": "ar", "answerable": true, "question": "من نال جائزة نوبل في الكيمياء عام 2024 عن نظام «ألفا فولد»؟", "file": "ar_artificial_intelligence.pdf", "pages": [4]}
+{"id": "q47", "lang": "ar", "answerable": true, "question": "ما القيمة الافتراضية للمعامل hnsw.ef_search في pgvector؟", "file": "pgvector_readme.md"}
+{"id": "q48", "lang": "ar", "answerable": true, "question": "هل تدعم pgvector النسخ المتماثل (replication)؟", "file": "pgvector_readme.md"}
+{"id": "q49", "lang": "ar", "answerable": true, "question": "ما الفرق بين HTTPException في FastAPI و HTTPException في Starlette؟", "file": "fastapi_handling_errors.md"}
+{"id": "q50", "lang": "ar", "answerable": true, "question": "كيف يمكنني فهرسة متجهات أبعادها أكثر من 2000 في pgvector؟", "file": "pgvector_readme.md"}
+{"id": "q51", "lang": "en", "answerable": true, "question": "Who is said to have first used the term cloud computing in a lecture, and in what year?", "file": "ar_cloud_computing.pdf", "pages": [4]}
+{"id": "q52", "lang": "en", "answerable": true, "question": "In which year did Amazon launch Amazon Web Services?", "file": "ar_cloud_computing.pdf", "pages": [4]}
+{"id": "q53", "lang": "en", "answerable": true, "question": "Which computer defeated Garry Kasparov at chess in 1997?", "file": "ar_artificial_intelligence.pdf", "pages": [3]}
+{"id": "q54", "lang": "en", "answerable": true, "question": "What was the title of the 2017 paper that introduced the transformer architecture?", "file": "ar_artificial_intelligence.pdf", "pages": [4]}
+{"id": "q55", "lang": "ar", "answerable": false, "question": "من هو مؤسس شركة أمازون؟"}
+{"id": "q56", "lang": "ar", "answerable": false, "question": "ما هي خدمات مايكروسوفت أزور السحابية؟"}
+{"id": "q57", "lang": "ar", "answerable": false, "question": "من حصل على جائزة نوبل في الأدب عام 2024؟"}
+{"id": "q58", "lang": "ar", "answerable": false, "question": "ما هو أول روبوت محادثة تم إنشاؤه في تاريخ الذكاء الاصطناعي؟"}
