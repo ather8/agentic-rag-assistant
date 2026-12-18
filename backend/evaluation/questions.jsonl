@@ -13,11 +13,11 @@
 {"id": "q13", "lang": "en", "answerable": false, "question": "Who won the 2018 football World Cup?"}
 {"id": "q14", "lang": "ar", "answerable": false, "question": "ما هو سعر الاشتراك الشهري في خدمة الحوسبة السحابية؟"}
 {"id": "q15", "lang": "ar", "answerable": false, "question": "من هو مؤسس شركة جوجل؟"}
-{"id": "q16", "lang": "en", "answerable": true, "question": "What is the default value of hnsw.ef_search in pgvector?", "file": "pgvector_readme.md"}
-{"id": "q17", "lang": "en", "answerable": true, "question": "What are the default values of the HNSW index parameters m and ef_construction?", "file": "pgvector_readme.md"}
-{"id": "q18", "lang": "en", "answerable": true, "question": "How can I set hnsw.ef_search for a single query only?", "file": "pgvector_readme.md"}
-{"id": "q19", "lang": "en", "answerable": true, "question": "What is the default number of probes for an IVFFlat index?", "file": "pgvector_readme.md"}
-{"id": "q20", "lang": "en", "answerable": true, "question": "Does pgvector support replication?", "file": "pgvector_readme.md"}
+{"id": "q16", "lang": "en", "answerable": true, "question": "What is the default value of hnsw.ef_search in pgvector?", "file": "pgvector_readme.md", "must_contain": [["40", "٤٠"]]}
+{"id": "q17", "lang": "en", "answerable": true, "question": "What are the default values of the HNSW index parameters m and ef_construction?", "file": "pgvector_readme.md", "must_contain": [["16", "١٦"], ["64", "٦٤"]]}
+{"id": "q18", "lang": "en", "answerable": true, "question": "How can I set hnsw.ef_search for a single query only?", "file": "pgvector_readme.md", "must_contain": [["SET LOCAL"], ["transaction"]]}
+{"id": "q19", "lang": "en", "answerable": true, "question": "What is the default number of probes for an IVFFlat index?", "file": "pgvector_readme.md", "must_contain": [["-1"], ["sqrt(lists)"]]}
+{"id": "q20", "lang": "en", "answerable": true, "question": "Does pgvector support replication?", "file": "pgvector_readme.md", "must_contain": [["yes", "نعم"], ["WAL", "write-ahead log"]]}
 {"id": "q21", "lang": "en", "answerable": true, "question": "How many vectors can be stored in a single table?", "file": "pgvector_readme.md"}
 {"id": "q22", "lang": "en", "answerable": true, "question": "How can I index vectors with more than 2,000 dimensions?", "file": "pgvector_readme.md"}
 {"id": "q23", "lang": "en", "answerable": true, "question": "Can I store vectors with different dimensions in the same column?", "file": "pgvector_readme.md"}
