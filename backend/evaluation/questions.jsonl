@@ -18,11 +18,11 @@
 {"id": "q18", "lang": "en", "answerable": true, "question": "How can I set hnsw.ef_search for a single query only?", "file": "pgvector_readme.md", "must_contain": [["SET LOCAL"], ["transaction"]]}
 {"id": "q19", "lang": "en", "answerable": true, "question": "What is the default number of probes for an IVFFlat index?", "file": "pgvector_readme.md", "must_contain": [["-1"], ["sqrt(lists)"]]}
 {"id": "q20", "lang": "en", "answerable": true, "question": "Does pgvector support replication?", "file": "pgvector_readme.md", "must_contain": [["yes", "نعم"], ["WAL", "write-ahead log"]]}
-{"id": "q21", "lang": "en", "answerable": true, "question": "How many vectors can be stored in a single table?", "file": "pgvector_readme.md"}
-{"id": "q22", "lang": "en", "answerable": true, "question": "How can I index vectors with more than 2,000 dimensions?", "file": "pgvector_readme.md"}
-{"id": "q23", "lang": "en", "answerable": true, "question": "Can I store vectors with different dimensions in the same column?", "file": "pgvector_readme.md"}
-{"id": "q24", "lang": "en", "answerable": true, "question": "Do pgvector indexes have to fit into memory?", "file": "pgvector_readme.md"}
-{"id": "q25", "lang": "en", "answerable": true, "question": "How many lists does pgvector suggest to start with for an IVFFlat index?", "file": "pgvector_readme.md"}
+{"id": "q21", "lang": "en", "answerable": true, "question": "How many vectors can be stored in a single table?", "file": "pgvector_readme.md", "must_contain": [["32 TB"]]}
+{"id": "q22", "lang": "en", "answerable": true, "question": "How can I index vectors with more than 2,000 dimensions?", "file": "pgvector_readme.md", "must_contain": [["half-precision", "half precision"], ["4,000"], ["binary quantization"], ["64,000"]]}
+{"id": "q23", "lang": "en", "answerable": true, "question": "Can I store vectors with different dimensions in the same column?", "file": "pgvector_readme.md", "must_contain": [["yes"], ["same dimension"]]}
+{"id": "q24", "lang": "en", "answerable": true, "question": "Do pgvector indexes have to fit into memory?", "file": "pgvector_readme.md", "must_contain": [["no"], ["faster"], ["fit"]]}
+{"id": "q25", "lang": "en", "answerable": true, "question": "How many lists does pgvector suggest to start with for an IVFFlat index?", "file": "pgvector_readme.md", "must_contain": [["rows", "row"], ["1,000"], ["sqrt(rows)"]]}
 {"id": "q26", "lang": "en", "answerable": true, "question": "In FastAPI, do you return or raise an HTTPException?", "file": "fastapi_handling_errors.md"}
 {"id": "q27", "lang": "en", "answerable": true, "question": "What is the difference between FastAPI's HTTPException and Starlette's HTTPException?", "file": "fastapi_handling_errors.md"}
 {"id": "q28", "lang": "en", "answerable": true, "question": "Which HTTPException class should you register exception handlers for?", "file": "fastapi_handling_errors.md"}
