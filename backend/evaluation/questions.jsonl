@@ -23,12 +23,12 @@
 {"id": "q23", "lang": "en", "answerable": true, "question": "Can I store vectors with different dimensions in the same column?", "file": "pgvector_readme.md", "must_contain": [["yes"], ["same dimension"]]}
 {"id": "q24", "lang": "en", "answerable": true, "question": "Do pgvector indexes have to fit into memory?", "file": "pgvector_readme.md", "must_contain": [["no"], ["faster"], ["fit"]]}
 {"id": "q25", "lang": "en", "answerable": true, "question": "How many lists does pgvector suggest to start with for an IVFFlat index?", "file": "pgvector_readme.md", "must_contain": [["rows", "row"], ["1,000"], ["sqrt(rows)"]]}
-{"id": "q26", "lang": "en", "answerable": true, "question": "In FastAPI, do you return or raise an HTTPException?", "file": "fastapi_handling_errors.md"}
-{"id": "q27", "lang": "en", "answerable": true, "question": "What is the difference between FastAPI's HTTPException and Starlette's HTTPException?", "file": "fastapi_handling_errors.md"}
-{"id": "q28", "lang": "en", "answerable": true, "question": "Which HTTPException class should you register exception handlers for?", "file": "fastapi_handling_errors.md"}
-{"id": "q29", "lang": "en", "answerable": true, "question": "Which range of HTTP status codes is used for errors caused by the client?", "file": "fastapi_handling_errors.md"}
-{"id": "q30", "lang": "en", "answerable": true, "question": "What HTTP status code does the custom UnicornException handler example return?", "file": "fastapi_handling_errors.md"}
-{"id": "q31", "lang": "en", "answerable": true, "question": "How can I return plain text instead of JSON for validation errors?", "file": "fastapi_handling_errors.md"}
+{"id": "q26", "lang": "en", "answerable": true, "question": "In FastAPI, do you return or raise an HTTPException?", "file": "fastapi_handling_errors.md", "must_contain": [["raise"]]}
+{"id": "q27", "lang": "en", "answerable": true, "question": "What is the difference between FastAPI's HTTPException and Starlette's HTTPException?", "file": "fastapi_handling_errors.md", "must_contain": [["JSON-able", "JSONable", "JSON-serializable"], ["only strings"]]}
+{"id": "q28", "lang": "en", "answerable": true, "question": "Which HTTPException class should you register exception handlers for?", "file": "fastapi_handling_errors.md", "must_contain": [["Starlette"]]}
+{"id": "q29", "lang": "en", "answerable": true, "question": "Which range of HTTP status codes is used for errors caused by the client?", "file": "fastapi_handling_errors.md", "must_contain": [["400"], ["499"]]}
+{"id": "q30", "lang": "en", "answerable": true, "question": "What HTTP status code does the custom UnicornException handler example return?", "file": "fastapi_handling_errors.md", "must_contain": [["418"]]}
+{"id": "q31", "lang": "en", "answerable": true, "question": "How can I return plain text instead of JSON for validation errors?", "file": "fastapi_handling_errors.md", "must_contain": [["PlainTextResponse", "override the handler"]]}
 {"id": "q32", "lang": "en", "answerable": false, "question": "What status code does FastAPI return by default for request validation errors?"}
 {"id": "q33", "lang": "en", "answerable": false, "question": "How do I add custom middleware to a FastAPI application?"}
 {"id": "q34", "lang": "en", "answerable": false, "question": "Which version of pgvector first added HNSW indexes?"}
