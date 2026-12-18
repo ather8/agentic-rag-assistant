@@ -1,0 +1,68 @@
+﻿id   lang answerable rank  top score top source
+q01  en   True       1     0.860     rag_guide.pdf p.1
+q02  en   True       1     0.864     pgvector_readme.md p.None
+q03  en   True       1     0.863     rag_guide.pdf p.3
+q04  ar   True       1     0.834     rag_guide.pdf p.4
+q05  en   True       2     0.858     rag_guide.pdf p.5
+q06  en   True       1     0.785     rag_guide.pdf p.5
+q07  en   True       1     0.857     rag_guide.pdf p.5
+q08  en   True       1     0.895     rag_guide.pdf p.3
+q09  ar   True       1     0.909     rag_guide.pdf p.4
+q10  ar   True       -     0.804     ar_artificial_intelligence.pdf p.4
+q11  en   True       1     0.887     rag_guide.pdf p.1
+q12  en   False      -     0.819     fraud_detection_readme.md p.None
+q13  en   False      -     0.736     fraud_detection_readme.md p.None
+q14  ar   False      -     0.867     ar_cloud_computing.pdf p.1
+q15  ar   False      -     0.795     ar_artificial_intelligence.pdf p.4
+q16  en   True       1     0.877     pgvector_readme.md p.None
+q17  en   True       1     0.870     pgvector_readme.md p.None
+q18  en   True       1     0.892     pgvector_readme.md p.None
+q19  en   True       1     0.876     pgvector_readme.md p.None
+q20  en   True       1     0.858     pgvector_readme.md p.None
+q21  en   True       1     0.878     pgvector_readme.md p.None
+q22  en   True       1     0.887     pgvector_readme.md p.None
+q23  en   True       1     0.900     pgvector_readme.md p.None
+q24  en   True       1     0.879     pgvector_readme.md p.None
+q25  en   True       1     0.864     pgvector_readme.md p.None
+q26  en   True       1     0.903     fastapi_handling_errors.md p.None
+q27  en   True       1     0.946     fastapi_handling_errors.md p.None
+q28  en   True       1     0.891     fastapi_handling_errors.md p.None
+q29  en   True       1     0.883     fastapi_handling_errors.md p.None
+q30  en   True       1     0.870     fastapi_handling_errors.md p.None
+q31  en   True       1     0.902     fastapi_handling_errors.md p.None
+q32  en   False      -     0.888     fastapi_handling_errors.md p.None
+q33  en   False      -     0.872     fastapi_handling_errors.md p.None
+q34  en   False      -     0.867     pgvector_readme.md p.None
+q35  en   False      -     0.874     pgvector_readme.md p.None
+q36  en   False      -     0.880     pgvector_readme.md p.None
+q37  ar   True       1     0.867     ar_cloud_computing.pdf p.4
+q38  ar   True       1     0.888     ar_cloud_computing.pdf p.4
+q39  ar   True       2     0.888     ar_cloud_computing.pdf p.1
+q40  ar   True       2     0.880     ar_cloud_computing.pdf p.1
+q41  ar   True       1     0.817     ar_cloud_computing.pdf p.3
+q42  ar   True       1     0.868     ar_artificial_intelligence.pdf p.1
+q43  ar   True       1     0.901     ar_artificial_intelligence.pdf p.1
+q44  ar   True       1     0.858     ar_artificial_intelligence.pdf p.3
+q45  ar   True       2     0.844     ar_artificial_intelligence.pdf p.6
+q46  ar   True       1     0.876     ar_artificial_intelligence.pdf p.4
+q47  ar   True       1     0.836     pgvector_readme.md p.None
+q48  ar   True       1     0.830     pgvector_readme.md p.None
+q49  ar   True       1     0.920     fastapi_handling_errors.md p.None
+q50  ar   True       1     0.835     pgvector_readme.md p.None
+q51  en   True       2     0.787     ar_cloud_computing.pdf p.1
+q52  en   True       1     0.814     ar_cloud_computing.pdf p.4
+q53  en   True       1     0.780     ar_artificial_intelligence.pdf p.3
+q54  en   True       4     0.774     pgvector_readme.md p.None
+q55  ar   False      -     0.801     ar_cloud_computing.pdf p.4
+q56  ar   False      -     0.862     ar_cloud_computing.pdf p.1
+q57  ar   False      -     0.824     ar_artificial_intelligence.pdf p.4
+q58  ar   False      -     0.850     ar_artificial_intelligence.pdf p.2
+
+Answerable: 45   Unanswerable: 13
+hit@1: 0.844
+hit@3: 0.956
+  ar: hit@1 0.765  hit@3 0.941
+  en: hit@1 0.893  hit@3 0.964
+answerable_top_score: min 0.774  mean 0.863  max 0.946
+unanswerable_top_score: min 0.736  mean 0.841  max 0.888
+One score cutoff separates answerable from unanswerable: False
