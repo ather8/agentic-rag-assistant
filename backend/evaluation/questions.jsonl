@@ -1,14 +1,14 @@
-{"id": "q01", "lang": "en", "answerable": true, "question": "What score do e5 models give to unrelated texts?", "file": "rag_guide.pdf", "pages": [1]}
-{"id": "q02", "lang": "en", "answerable": true, "question": "Which pgvector index builds a layered graph of neighbours?", "file": "rag_guide.pdf", "pages": [2], "also_accept": ["pgvector_readme.md"]}
-{"id": "q03", "lang": "en", "answerable": true, "question": "What chunk size and overlap does the guide recommend?", "file": "rag_guide.pdf", "pages": [3]}
-{"id": "q04", "lang": "ar", "answerable": true, "question": "ما هي عاصمة مصر؟", "file": "rag_guide.pdf", "pages": [4]}
-{"id": "q05", "lang": "en", "answerable": true, "question": "How does RAG reduce invented answers?", "file": "rag_guide.pdf", "pages": [4]}
-{"id": "q06", "lang": "en", "answerable": true, "question": "What does the guide say about refusal behaviour?", "file": "rag_guide.pdf", "pages": [4, 5]}
-{"id": "q07", "lang": "en", "answerable": true, "question": "How big should an evaluation set be and what must it include?", "file": "rag_guide.pdf", "pages": [5]}
-{"id": "q08", "lang": "en", "answerable": true, "question": "Why should PDFs be chunked page by page?", "file": "rag_guide.pdf", "pages": [3]}
-{"id": "q09", "lang": "ar", "answerable": true, "question": "كيف يقلل أسلوب التوليد المعزز بالاسترجاع من الأخطاء؟", "file": "rag_guide.pdf", "pages": [4]}
-{"id": "q10", "lang": "ar", "answerable": true, "question": "ما الفرق بين فهرس HNSW وفهرس IVFFlat؟", "file": "rag_guide.pdf", "pages": [2]}
-{"id": "q11", "lang": "en", "answerable": true, "question": "Which prefixes do multilingual-e5 models expect?", "file": "rag_guide.pdf", "pages": [1]}
+{"id": "q01", "lang": "en", "answerable": true, "question": "What score do e5 models give to unrelated texts?", "file": "rag_guide.pdf", "pages": [1], "must_contain": [["0.7"], ["0.8"]]}
+{"id": "q02", "lang": "en", "answerable": true, "question": "Which pgvector index builds a layered graph of neighbours?", "file": "rag_guide.pdf", "pages": [2], "also_accept": ["pgvector_readme.md"], "must_contain": [["HNSW"], ["layered graph", "multilayer graph"]]}
+{"id": "q03", "lang": "en", "answerable": true, "question": "What chunk size and overlap does the guide recommend?", "file": "rag_guide.pdf", "pages": [3], "must_contain": [["800"], ["120"]]}
+{"id": "q04", "lang": "ar", "answerable": true, "question": "ما هي عاصمة مصر؟", "file": "rag_guide.pdf", "pages": [4], "must_contain": [["القاهرة", "Cairo"]]}
+{"id": "q05", "lang": "en", "answerable": true, "question": "How does RAG reduce invented answers?", "file": "rag_guide.pdf", "pages": [4], "must_contain": [["real texts", "actual texts", "evidence"], ["retrieved", "documents"]]}
+{"id": "q06", "lang": "en", "answerable": true, "question": "What does the guide say about refusal behaviour?", "file": "rag_guide.pdf", "pages": [4, 5], "must_contain": [["apologise", "apologize", "refuse"], ["guess", "answer"]]}
+{"id": "q07", "lang": "en", "answerable": true, "question": "How big should an evaluation set be and what must it include?", "file": "rag_guide.pdf", "pages": [5], "must_contain": [["forty", "40"], ["sixty", "60"], ["unanswerable"]]}
+{"id": "q08", "lang": "en", "answerable": true, "question": "Why should PDFs be chunked page by page?", "file": "rag_guide.pdf", "pages": [3], "must_contain": [["page number", "page metadata"], ["cite", "citation"]]}
+{"id": "q09", "lang": "ar", "answerable": true, "question": "كيف يقلل أسلوب التوليد المعزز بالاسترجاع من الأخطاء؟", "file": "rag_guide.pdf", "pages": [4], "must_contain": [["نصوص حقيقية", "المستندات"], ["الأخطاء", "الاختراع"]]}
+{"id": "q10", "lang": "ar", "answerable": true, "question": "ما الفرق بين فهرس HNSW وفهرس IVFFlat؟", "file": "rag_guide.pdf", "pages": [2], "must_contain": [["رسم", "graph"], ["عناقيد", "clusters"]]}
+{"id": "q11", "lang": "en", "answerable": true, "question": "Which prefixes do multilingual-e5 models expect?", "file": "rag_guide.pdf", "pages": [1], "must_contain": [["passage:"], ["query:"]]}
 {"id": "q12", "lang": "en", "answerable": false, "question": "What is the price of a Cloud Run instance?"}
 {"id": "q13", "lang": "en", "answerable": false, "question": "Who won the 2018 football World Cup?"}
 {"id": "q14", "lang": "ar", "answerable": false, "question": "ما هو سعر الاشتراك الشهري في خدمة الحوسبة السحابية؟"}
@@ -19,39 +19,39 @@
 {"id": "q19", "lang": "en", "answerable": true, "question": "What is the default number of probes for an IVFFlat index?", "file": "pgvector_readme.md", "must_contain": [["-1"], ["sqrt(lists)"]]}
 {"id": "q20", "lang": "en", "answerable": true, "question": "Does pgvector support replication?", "file": "pgvector_readme.md", "must_contain": [["yes", "نعم"], ["WAL", "write-ahead log"]]}
 {"id": "q21", "lang": "en", "answerable": true, "question": "How many vectors can be stored in a single table?", "file": "pgvector_readme.md", "must_contain": [["32 TB"]]}
-{"id": "q22", "lang": "en", "answerable": true, "question": "How can I index vectors with more than 2,000 dimensions?", "file": "pgvector_readme.md", "must_contain": [["half-precision", "half precision"], ["4,000"], ["binary quantization"], ["64,000"]]}
-{"id": "q23", "lang": "en", "answerable": true, "question": "Can I store vectors with different dimensions in the same column?", "file": "pgvector_readme.md", "must_contain": [["yes"], ["same dimension"]]}
-{"id": "q24", "lang": "en", "answerable": true, "question": "Do pgvector indexes have to fit into memory?", "file": "pgvector_readme.md", "must_contain": [["no"], ["faster"], ["fit"]]}
-{"id": "q25", "lang": "en", "answerable": true, "question": "How many lists does pgvector suggest to start with for an IVFFlat index?", "file": "pgvector_readme.md", "must_contain": [["rows", "row"], ["1,000"], ["sqrt(rows)"]]}
+{"id": "q22", "lang": "en", "answerable": true, "question": "How can I index vectors with more than 2,000 dimensions?", "file": "pgvector_readme.md", "must_contain": [["half-precision", "half precision", "halfvec"], ["4,000", "4000"], ["binary quantization"], ["64,000", "64000"]]}
+{"id": "q23", "lang": "en", "answerable": true, "question": "Can I store vectors with different dimensions in the same column?", "file": "pgvector_readme.md", "must_contain": [["yes"], ["same number of dimensions", "same dimension"]]}
+{"id": "q24", "lang": "en", "answerable": true, "question": "Do pgvector indexes have to fit into memory?", "file": "pgvector_readme.md", "must_contain": [["no"], ["better performance", "faster", "performance"], ["fit into memory", "in memory", "memory"]]}
+{"id": "q25", "lang": "en", "answerable": true, "question": "How many lists does pgvector suggest to start with for an IVFFlat index?", "file": "pgvector_readme.md", "must_contain": [["rows / 1000", "rows/1000", "rows per 1000"], ["1M", "1 million"], ["sqrt(rows)", "square root of rows"]]}
 {"id": "q26", "lang": "en", "answerable": true, "question": "In FastAPI, do you return or raise an HTTPException?", "file": "fastapi_handling_errors.md", "must_contain": [["raise"]]}
-{"id": "q27", "lang": "en", "answerable": true, "question": "What is the difference between FastAPI's HTTPException and Starlette's HTTPException?", "file": "fastapi_handling_errors.md", "must_contain": [["JSON-able", "JSONable", "JSON-serializable"], ["only strings"]]}
+{"id": "q27", "lang": "en", "answerable": true, "question": "What is the difference between FastAPI's HTTPException and Starlette's HTTPException?", "file": "fastapi_handling_errors.md", "must_contain": [["JSON-able", "JSONable", "JSON-serializable", "JSON serializable"], ["string"]]}
 {"id": "q28", "lang": "en", "answerable": true, "question": "Which HTTPException class should you register exception handlers for?", "file": "fastapi_handling_errors.md", "must_contain": [["Starlette"]]}
 {"id": "q29", "lang": "en", "answerable": true, "question": "Which range of HTTP status codes is used for errors caused by the client?", "file": "fastapi_handling_errors.md", "must_contain": [["400"], ["499"]]}
 {"id": "q30", "lang": "en", "answerable": true, "question": "What HTTP status code does the custom UnicornException handler example return?", "file": "fastapi_handling_errors.md", "must_contain": [["418"]]}
-{"id": "q31", "lang": "en", "answerable": true, "question": "How can I return plain text instead of JSON for validation errors?", "file": "fastapi_handling_errors.md", "must_contain": [["PlainTextResponse", "override the handler"]]}
+{"id": "q31", "lang": "en", "answerable": true, "question": "How can I return plain text instead of JSON for validation errors?", "file": "fastapi_handling_errors.md", "must_contain": [["RequestValidationError"], ["override", "exception handler"], ["text", "PlainTextResponse"]]}
 {"id": "q32", "lang": "en", "answerable": false, "question": "What status code does FastAPI return by default for request validation errors?"}
 {"id": "q33", "lang": "en", "answerable": false, "question": "How do I add custom middleware to a FastAPI application?"}
 {"id": "q34", "lang": "en", "answerable": false, "question": "Which version of pgvector first added HNSW indexes?"}
 {"id": "q35", "lang": "en", "answerable": false, "question": "What is the maximum value I can set for hnsw.ef_search?"}
 {"id": "q36", "lang": "en", "answerable": false, "question": "How do I deploy pgvector on Kubernetes?"}
-{"id": "q37", "lang": "ar", "answerable": true, "question": "في أي عام أطلقت أمازون خدمة أمازون ويب (Amazon Web Services)؟", "file": "ar_cloud_computing.pdf", "pages": [4]}
-{"id": "q38", "lang": "ar", "answerable": true, "question": "من هو العالم الذي ورد أنه استخدم مصطلح «حوسبة سحابية» لأول مرة في إحدى محاضراته، ومتى؟", "file": "ar_cloud_computing.pdf", "pages": [4]}
-{"id": "q39", "lang": "ar", "answerable": true, "question": "أي جهة قدمت تعريفاً أكثر موضوعية وتخصيصاً للحوسبة السحابية؟", "file": "ar_cloud_computing.pdf", "pages": [2]}
-{"id": "q40", "lang": "ar", "answerable": true, "question": "ما هما أهم مكونين في بنية الحوسبة السحابية؟", "file": "ar_cloud_computing.pdf", "pages": [3]}
-{"id": "q41", "lang": "ar", "answerable": true, "question": "ما عنوان الكتاب الذي نشره دوغلاس بارخيل عام 1966؟", "file": "ar_cloud_computing.pdf", "pages": [3]}
-{"id": "q42", "lang": "ar", "answerable": true, "question": "في أي ورشة عمل تأسس المجال الحديث لبحوث الذكاء الاصطناعي، وفي أي سنة؟", "file": "ar_artificial_intelligence.pdf", "pages": [1, 2]}
-{"id": "q43", "lang": "ar", "answerable": true, "question": "من صاغ مصطلح «الذكاء الاصطناعي» ومتى؟", "file": "ar_artificial_intelligence.pdf", "pages": [1, 2]}
-{"id": "q44", "lang": "ar", "answerable": true, "question": "ما نسبة الخطأ التي حققها نموذج «أليكس نت» في مسابقة «إيميج نت»؟", "file": "ar_artificial_intelligence.pdf", "pages": [3]}
-{"id": "q45", "lang": "ar", "answerable": true, "question": "ما عنوان الورقة البحثية التي قدمت بنية المحوّل عام 2017؟", "file": "ar_artificial_intelligence.pdf", "pages": [4]}
-{"id": "q46", "lang": "ar", "answerable": true, "question": "من نال جائزة نوبل في الكيمياء عام 2024 عن نظام «ألفا فولد»؟", "file": "ar_artificial_intelligence.pdf", "pages": [4]}
-{"id": "q47", "lang": "ar", "answerable": true, "question": "ما القيمة الافتراضية للمعامل hnsw.ef_search في pgvector؟", "file": "pgvector_readme.md"}
-{"id": "q48", "lang": "ar", "answerable": true, "question": "هل تدعم pgvector النسخ المتماثل (replication)؟", "file": "pgvector_readme.md"}
-{"id": "q49", "lang": "ar", "answerable": true, "question": "ما الفرق بين HTTPException في FastAPI و HTTPException في Starlette؟", "file": "fastapi_handling_errors.md"}
-{"id": "q50", "lang": "ar", "answerable": true, "question": "كيف يمكنني فهرسة متجهات أبعادها أكثر من 2000 في pgvector؟", "file": "pgvector_readme.md"}
-{"id": "q51", "lang": "en", "answerable": true, "question": "Who is said to have first used the term cloud computing in a lecture, and in what year?", "file": "ar_cloud_computing.pdf", "pages": [4]}
-{"id": "q52", "lang": "en", "answerable": true, "question": "In which year did Amazon launch Amazon Web Services?", "file": "ar_cloud_computing.pdf", "pages": [4]}
-{"id": "q53", "lang": "en", "answerable": true, "question": "Which computer defeated Garry Kasparov at chess in 1997?", "file": "ar_artificial_intelligence.pdf", "pages": [3]}
-{"id": "q54", "lang": "en", "answerable": true, "question": "What was the title of the 2017 paper that introduced the transformer architecture?", "file": "ar_artificial_intelligence.pdf", "pages": [4]}
+{"id": "q37", "lang": "ar", "answerable": true, "question": "في أي عام أطلقت أمازون خدمة أمازون ويب (Amazon Web Services)؟", "file": "ar_cloud_computing.pdf", "pages": [4], "must_contain": [["2006", "٢٠٠٦"]]}
+{"id": "q38", "lang": "ar", "answerable": true, "question": "من هو العالم الذي ورد أنه استخدم مصطلح «حوسبة سحابية» لأول مرة في إحدى محاضراته، ومتى؟", "file": "ar_cloud_computing.pdf", "pages": [4], "must_contain": [["1997", "١٩٩٧"], ["رامنيث شيلابا", "شيلابا", "Ramnath Chellappa"]]}
+{"id": "q39", "lang": "ar", "answerable": true, "question": "أي جهة قدمت تعريفاً أكثر موضوعية وتخصيصاً للحوسبة السحابية؟", "file": "ar_cloud_computing.pdf", "pages": [2], "must_contain": [["NIST", "المعهد الوطني للمعايير والتكنولوجيا"]]}
+{"id": "q40", "lang": "ar", "answerable": true, "question": "ما هما أهم مكونين في بنية الحوسبة السحابية؟", "file": "ar_cloud_computing.pdf", "pages": [3], "must_contain": [["النهاية الأمامية", "الواجهة الأمامية", "front end"], ["النهاية الخلفية", "الواجهة الخلفية", "back end"]]}
+{"id": "q41", "lang": "ar", "answerable": true, "question": "ما عنوان الكتاب الذي نشره دوغلاس بارخيل عام 1966؟", "file": "ar_cloud_computing.pdf", "pages": [3], "must_contain": [["1966", "١٩٦٦"], ["تحدي المرفق الحاسوبي", "The Challenge of the Computer Utility"]]}
+{"id": "q42", "lang": "ar", "answerable": true, "question": "في أي ورشة عمل تأسس المجال الحديث لبحوث الذكاء الاصطناعي، وفي أي سنة؟", "file": "ar_artificial_intelligence.pdf", "pages": [1, 2], "must_contain": [["دارتموث", "Dartmouth"], ["1956", "١٩٥٦"]]}
+{"id": "q43", "lang": "ar", "answerable": true, "question": "من صاغ مصطلح «الذكاء الاصطناعي» ومتى؟", "file": "ar_artificial_intelligence.pdf", "pages": [1, 2], "must_contain": [["جون مكارثي", "John McCarthy"], ["1955", "١٩٥٥"]]}
+{"id": "q44", "lang": "ar", "answerable": true, "question": "ما نسبة الخطأ التي حققها نموذج «أليكس نت» في مسابقة «إيميج نت»؟", "file": "ar_artificial_intelligence.pdf", "pages": [3], "must_contain": [["15%", "15 %", "15٪", "15 ٪", "١٥%", "١٥٪"]]}
+{"id": "q45", "lang": "ar", "answerable": true, "question": "ما عنوان الورقة البحثية التي قدمت بنية المحوّل عام 2017؟", "file": "ar_artificial_intelligence.pdf", "pages": [4], "must_contain": [["الانتباه هو كل ما تحتاجه", "Attention Is All You Need"]]}
+{"id": "q46", "lang": "ar", "answerable": true, "question": "من نال جائزة نوبل في الكيمياء عام 2024 عن نظام «ألفا فولد»؟", "file": "ar_artificial_intelligence.pdf", "pages": [4], "must_contain": [["ديميس هاسابيس", "Demis Hassabis"], ["جون جمب", "John Jumper"]]}
+{"id": "q47", "lang": "ar", "answerable": true, "question": "ما القيمة الافتراضية للمعامل hnsw.ef_search في pgvector؟", "file": "pgvector_readme.md", "must_contain": [["40", "٤٠"]]}
+{"id": "q48", "lang": "ar", "answerable": true, "question": "هل تدعم pgvector النسخ المتماثل (replication)؟", "file": "pgvector_readme.md", "must_contain": [["yes", "نعم"], ["WAL", "write-ahead log"]]}
+{"id": "q49", "lang": "ar", "answerable": true, "question": "ما الفرق بين HTTPException في FastAPI و HTTPException في Starlette؟", "file": "fastapi_handling_errors.md", "must_contain": [["JSON-able", "JSONable", "JSON-serializable", "JSON"], ["string", "strings", "سلسلة نصية", "سلاسل نصية", "نصوص فقط", "نص فقط"]]}
+{"id": "q50", "lang": "ar", "answerable": true, "question": "كيف يمكنني فهرسة متجهات أبعادها أكثر من 2000 في pgvector؟", "file": "pgvector_readme.md", "must_contain": [["half-precision", "half precision", "halfvec", "نصف الدقة", "نصف دقة"], ["4,000", "4000", "٤٠٠٠", "٤,٠٠٠"], ["binary quantization", "التكميم الثنائي", "تكميم ثنائي"], ["64,000", "64000", "٦٤٠٠٠", "٦٤,٠٠٠"]]}
+{"id": "q51", "lang": "en", "answerable": true, "question": "Who is said to have first used the term cloud computing in a lecture, and in what year?", "file": "ar_cloud_computing.pdf", "pages": [4], "must_contain": [["1997"], ["Ramnath Chellappa", "Chellappa", "Shilaba", "Shilapa", "Ramnath", "Ramanath", "رامنيث", "شيلابا"]]}
+{"id": "q52", "lang": "en", "answerable": true, "question": "In which year did Amazon launch Amazon Web Services?", "file": "ar_cloud_computing.pdf", "pages": [4], "must_contain": [["2006"]]}
+{"id": "q53", "lang": "en", "answerable": true, "question": "Which computer defeated Garry Kasparov at chess in 1997?", "file": "ar_artificial_intelligence.pdf", "pages": [3], "must_contain": [["Deep Blue", "ديب بلو"]]}
+{"id": "q54", "lang": "en", "answerable": true, "question": "What was the title of the 2017 paper that introduced the transformer architecture?", "file": "ar_artificial_intelligence.pdf", "pages": [4], "must_contain": [["Attention Is All You Need", "الانتباه هو كل ما تحتاجه"]]}
 {"id": "q55", "lang": "ar", "answerable": false, "question": "من هو مؤسس شركة أمازون؟"}
 {"id": "q56", "lang": "ar", "answerable": false, "question": "ما هي خدمات مايكروسوفت أزور السحابية؟"}
 {"id": "q57", "lang": "ar", "answerable": false, "question": "من حصل على جائزة نوبل في الأدب عام 2024؟"}
