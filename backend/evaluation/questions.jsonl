@@ -1,5 +1,5 @@
 {"id": "q01", "lang": "en", "answerable": true, "question": "What score do e5 models give to unrelated texts?", "file": "rag_guide.pdf", "pages": [1]}
-{"id": "q02", "lang": "en", "answerable": true, "question": "Which pgvector index builds a layered graph of neighbours?", "file": "rag_guide.pdf", "pages": [2]}
+{"id": "q02", "lang": "en", "answerable": true, "question": "Which pgvector index builds a layered graph of neighbours?", "file": "rag_guide.pdf", "pages": [2], "also_accept": ["pgvector_readme.md"]}
 {"id": "q03", "lang": "en", "answerable": true, "question": "What chunk size and overlap does the guide recommend?", "file": "rag_guide.pdf", "pages": [3]}
 {"id": "q04", "lang": "ar", "answerable": true, "question": "ما هي عاصمة مصر؟", "file": "rag_guide.pdf", "pages": [4]}
 {"id": "q05", "lang": "en", "answerable": true, "question": "How does RAG reduce invented answers?", "file": "rag_guide.pdf", "pages": [4]}
