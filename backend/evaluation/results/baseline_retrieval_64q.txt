@@ -57,12 +57,18 @@ q55  ar   False      -     0.801     ar_cloud_computing.pdf p.4
 q56  ar   False      -     0.862     ar_cloud_computing.pdf p.1
 q57  ar   False      -     0.824     ar_artificial_intelligence.pdf p.4
 q58  ar   False      -     0.850     ar_artificial_intelligence.pdf p.2
+q59  ar   True       -     0.822     ar_artificial_intelligence.pdf p.5
+q60  ar   True       -     0.825     ar_cloud_computing.pdf p.5
+q61  ar   True       -     0.812     rag_guide.pdf p.4
+q62  en   True       1     0.796     ar_artificial_intelligence.pdf p.1
+q63  en   True       -     0.785     fraud_detection_readme.md p.None
+q64  en   True       1     0.820     ar_artificial_intelligence.pdf p.5
 
-Answerable: 45   Unanswerable: 13
-hit@1: 0.844
-hit@3: 0.956
-  ar: hit@1 0.765  hit@3 0.941
-  en: hit@1 0.893  hit@3 0.964
-answerable_top_score: min 0.774  mean 0.863  max 0.946
+Answerable: 51   Unanswerable: 13
+hit@1: 0.784
+hit@3: 0.882
+  ar: hit@1 0.650  hit@3 0.800
+  en: hit@1 0.871  hit@3 0.935
+answerable_top_score: min 0.774  mean 0.857  max 0.946
 unanswerable_top_score: min 0.736  mean 0.841  max 0.888
 One score cutoff separates answerable from unanswerable: False

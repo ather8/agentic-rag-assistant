@@ -56,3 +56,9 @@
 {"id": "q56", "lang": "ar", "answerable": false, "question": "ما هي خدمات مايكروسوفت أزور السحابية؟"}
 {"id": "q57", "lang": "ar", "answerable": false, "question": "من حصل على جائزة نوبل في الأدب عام 2024؟"}
 {"id": "q58", "lang": "ar", "answerable": false, "question": "ما هو أول روبوت محادثة تم إنشاؤه في تاريخ الذكاء الاصطناعي؟"}
+{"id": "q59", "lang": "ar", "answerable": true, "question": "ما عدد الأحرف في المقطع الافتراضي الموصى به في الدليل؟", "file": "rag_guide.pdf", "pages": [3], "must_contain": [["800", "٨٠٠"]]}
+{"id": "q60", "lang": "ar", "answerable": true, "question": "ما نطاق رموز الحالة التي تدل على وقوع خطأ من جانب العميل؟", "file": "fastapi_handling_errors.md", "must_contain": [["400", "٤٠٠"], ["499", "٤٩٩"]]}
+{"id": "q61", "lang": "ar", "answerable": true, "question": "ما القيمة الافتراضية للحد الأقصى لعدد السجلات التي يزورها البحث في الفهرس؟", "file": "pgvector_readme.md", "must_contain": [["20,000", "20000", "٢٠٠٠٠", "٢٠,٠٠٠"]]}
+{"id": "q62", "lang": "en", "answerable": true, "question": "Who coined the term artificial intelligence, and in which year?", "file": "ar_artificial_intelligence.pdf", "pages": [1, 2], "must_contain": [["McCarthy", "مكارثي"], ["1955"]]}
+{"id": "q63", "lang": "en", "answerable": true, "question": "Which organisation defines an AI system as one that infers from its inputs how to generate outputs?", "file": "ar_artificial_intelligence.pdf", "pages": [2], "must_contain": [["OECD", "Economic Co-operation", "Economic Cooperation", "منظمة التعاون الاقتصادي"]]}
+{"id": "q64", "lang": "en", "answerable": true, "question": "How many of the six problems at the International Mathematical Olympiad did the advanced language model announced in July 2025 solve?", "file": "ar_artificial_intelligence.pdf", "pages": [5], "must_contain": [["five", "5", "خمس"]]}
