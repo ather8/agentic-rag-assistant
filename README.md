@@ -126,13 +126,13 @@ backend tests against a pgvector Postgres container and lints and builds the fro
 - No authentication yet (a security review is planned for Week 5).
 - The agent has been tried by hand on a few questions, not evaluated. The numbers below are for
   retrieval only, so no accuracy figure exists for agent answers yet.
-- Retrieval evaluation: 58 questions (45 answerable, 13 unanswerable) over six English and
-  Arabic documents (hit@1 0.84, hit@3 0.96; see
-  `evaluation/results/baseline_retrieval_58q.txt`). e5 scores are compressed (top scores
-  0.77 to 0.95 for answerable and 0.74 to 0.89 for unanswerable questions), so no similarity
-  cutoff separates them. Refusals have to come from the model and will be measured at answer
-  level. Cross-language retrieval is only partly tested: several Arabic-on-English questions
-  contain shared Latin terms, which makes them easy.
+- Retrieval evaluation: 64 questions (51 answerable, 13 unanswerable) over six English and
+  Arabic documents (hit@1 0.78, hit@3 0.88; Arabic 0.65 / 0.80, English 0.87 / 0.94; see
+  `evaluation/results/baseline_retrieval_64q.txt`). The six newest questions deliberately
+  share no Latin terms with the passage that answers them, and four of the six were not in
+  the top five, so cross-language retrieval is the weak spot. Top scores for answerable and
+  unanswerable questions overlap, so no similarity cutoff separates them; refusals have to
+  come from the model and will be measured at answer level.
 - Retrieval always returns `top_k` chunks, relevant or not. The model usually ignores the
   extra ones, and the `cited` flag shows which sources the answer used.
 - No masking of personal data in documents sent to the model.
