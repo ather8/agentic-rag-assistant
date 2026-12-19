@@ -6,8 +6,8 @@ Upload documents (`.txt`, `.md`, `.pdf`), ask questions, and get answers with nu
 citations that point back to the exact passage and page. English and Arabic questions are
 supported, including an Arabic question about an English document.
 
-**Status:** Week 3 of a six-week build. Backend, tool-using agent, MCP server and a basic web
-page work locally. Evaluation of the agent, authentication and deployment are still to come.
+**Status:** Week 4 of a six-week build. Backend, tool-using agent, MCP server and a basic web
+page work locally. Answer-level evaluation, authentication and deployment are still to come.
 
 ## How it works
 
@@ -126,9 +126,13 @@ backend tests against a pgvector Postgres container and lints and builds the fro
 - No authentication yet (a security review is planned for Week 5).
 - The agent has been tried by hand on a few questions, not evaluated. The numbers below are for
   retrieval only, so no accuracy figure exists for agent answers yet.
-- Retrieval evaluation is small: 15 questions over one 5-page document (hit@1 0.82,
-  hit@3 1.00; see `evaluation/results/`). e5 scores are compressed (unrelated text scores
-  0.70 to 0.77, correct passages 0.79 to 0.91), so a refusal cutoff is not trusted yet.
+- Retrieval evaluation: 58 questions (45 answerable, 13 unanswerable) over six English and
+  Arabic documents (hit@1 0.84, hit@3 0.96; see
+  `evaluation/results/baseline_retrieval_58q.txt`). e5 scores are compressed (top scores
+  0.77 to 0.95 for answerable and 0.74 to 0.89 for unanswerable questions), so no similarity
+  cutoff separates them. Refusals have to come from the model and will be measured at answer
+  level. Cross-language retrieval is only partly tested: several Arabic-on-English questions
+  contain shared Latin terms, which makes them easy.
 - Retrieval always returns `top_k` chunks, relevant or not. The model usually ignores the
   extra ones, and the `cited` flag shows which sources the answer used.
 - No masking of personal data in documents sent to the model.
