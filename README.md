@@ -7,7 +7,8 @@ citations that point back to the exact passage and page. English and Arabic ques
 supported, including an Arabic question about an English document.
 
 **Status:** Week 4 of a six-week build. Backend, tool-using agent, MCP server and a basic web
-page work locally. Answer-level evaluation, authentication and deployment are still to come.
+page work locally, behind a shared API key and a page password. The full answer-level
+evaluation and deployment are still to come.
 
 ## How it works
 
@@ -65,36 +66,58 @@ Neon project). Docker is optional (`docker-compose.yml` starts one). The fronten
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r backend\requirements.txt -r backend\requirements-ml.txt
-copy backend\.env.example backend\.env      # then edit it
+copy backend\.env.example backend\.env      # then edit it and set API_KEY
 cd backend
 python -m uvicorn app.main:app --reload
 ```
 
-Open http://127.0.0.1:8000/docs. The first upload downloads the embedding model (about 0.5 GB).
+Check it with http://127.0.0.1:8000/health. Every other path, including `/docs`, needs the
+`X-API-Key` header (see [Access control](#access-control)). The first upload downloads the
+embedding model (about 0.5 GB).
 
 **Frontend** (second terminal, backend running):
 
 ```powershell
 cd frontend
 npm install
+notepad .env.local      # set APP_PASSWORD and API_KEY
 npm run dev
 ```
 
-Open http://localhost:3000. The page lets you upload a document (`.txt`, `.md` or `.pdf`, up
+Open http://127.0.0.1:3000 and sign in with any user name and your `APP_PASSWORD`. The page lets you upload a document (`.txt`, `.md` or `.pdf`, up
 to 10 MB) and ask questions about it. Next.js forwards two routes to the backend
 (`BACKEND_URL`, default `http://127.0.0.1:8000`): `/api/agent/ask` for questions and
-`/api/documents` for uploads. Deleting documents is not exposed. There is no authentication
-yet, so run this locally only.
+`/api/documents` for uploads. Deleting documents is not exposed. `npm run dev` and `npm start`
+listen on `127.0.0.1` only.
 
 | Variable                                 | Required         | Meaning                                                                                         |
 | ---------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`                           | yes              | `postgresql+psycopg2://user:password@host:5432/db`                                              |
+| `API_KEY`                                | yes              | shared key for the HTTP API. If unset, every path except `/health` returns 503                  |
 | `TEST_DATABASE_URL`                      | for tests        | a separate database, because tests empty its tables                                             |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | for `/agent/ask` | the agent's chat model, which must support tool calling. Without both, `/agent/ask` returns 503 |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`         | no               | set both to use Gemini in `/ask`; otherwise answers are extractive                              |
 
 Free OpenRouter models are rate limited and may log prompts, so use non-private documents
-with them. Keys go in `backend/.env`, which Git ignores.
+with them. These variables go in `backend/.env`, which Git ignores.
+
+The frontend reads `frontend/.env.local`, which Git also ignores:
+
+- `APP_PASSWORD`: the password for the web page.
+- `API_KEY`: the same value as in `backend/.env`.
+- `BACKEND_URL`: optional, defaults to `http://127.0.0.1:8000`.
+
+## Access control
+
+This is one shared key and one shared password, not user accounts.
+
+- The API checks `X-API-Key` before it reads the request body. Only `/health` is public.
+- The web page uses HTTP Basic auth. The Next.js server adds the API key to forwarded
+  requests, so the browser never receives it.
+- Writes that a browser marks as coming from another site are refused.
+- Basic auth sends the password with every request, so anything beyond localhost needs HTTPS.
+
+Generate a key with `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 
 ## API
 
@@ -123,7 +146,7 @@ backend tests against a pgvector Postgres container and lints and builds the fro
 
 ## Known limitations
 
-- No authentication yet (a security review is planned for Week 5).
+- No user accounts, and no limit on password or key guesses.
 - The agent has been tried by hand on a few questions, not evaluated. The numbers below are for
   retrieval only, so no accuracy figure exists for agent answers yet.
 - Retrieval evaluation: 64 questions (51 answerable, 13 unanswerable) over six English and
@@ -139,5 +162,6 @@ backend tests against a pgvector Postgres container and lints and builds the fro
 - Ingestion is synchronous; background jobs are planned.
 - Scanned PDFs are not supported (no OCR). Arabic text extraction from PDFs can come out garbled.
 - The Gemini integration has not been verified against the live API.
-- Uploads are buffered by the server before the size check runs; use a proxy limit in production.
+- A caller with a valid key can send an oversized upload that is received in full before the
+  10 MB check runs; use a proxy limit in production.
 - The web page has no history or streaming yet.
