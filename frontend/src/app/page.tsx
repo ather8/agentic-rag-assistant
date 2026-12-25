@@ -91,7 +91,7 @@ async function getFullSource(chunkId: number): Promise<FullSource> {
 
 async function deleteDocument(id: number): Promise<void> {
   const response = await fetch(`/api/documents/${id}`, { method: "DELETE" });
-  if (!response.ok) throw new Error(await errorMessage(response, "Could not delete document."));
+  if (!response.ok) throw new Error(await errorMessage(response, "Please try again."));
 }
 
 async function listHistory(search: string, offset: number): Promise<HistorySummary[]> {
@@ -173,6 +173,7 @@ export default function Home() {
   const [documents, setDocuments] = useState<UploadedDocument[]>([]);
   const [documentsLoading, setDocumentsLoading] = useState(true);
   const [documentsError, setDocumentsError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [history, setHistory] = useState<HistorySummary[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -246,6 +247,7 @@ export default function Home() {
   const refreshDocuments = useCallback(async () => {
     setDocumentsLoading(true);
     setDocumentsError(null);
+    setDeleteError(null);
     try {
       setDocuments(await listDocuments());
     } catch (e) {
@@ -329,12 +331,13 @@ export default function Home() {
     const confirmed = window.confirm(`Delete “${document.filename}”? Its indexed passages will also be removed.`);
     if (!confirmed || deletingId !== null) return;
     setDeletingId(document.id);
-    setDocumentsError(null);
+    setDeleteError(null);
     try {
       await deleteDocument(document.id);
       setDocuments((current) => current.filter((item) => item.id !== document.id));
     } catch (e) {
-      setDocumentsError(e instanceof Error ? e.message : "Could not delete document.");
+      const reason = e instanceof Error ? e.message : "Please try again.";
+      setDeleteError(`Could not delete “${document.filename}”. ${reason}`);
     } finally {
       setDeletingId(null);
     }
@@ -603,6 +606,7 @@ export default function Home() {
               <section className={styles.panel} id="documents">
                 <div className={styles.panelHeading}><div><p className={styles.eyebrow}>KNOWLEDGE BASE</p><h2>Document library</h2><p>Manage the files available to your AI assistant.</p></div><span className={styles.panelTag}>{documents.length} FILES</span></div>
                 {documentsError && <p className={styles.error} role="alert">{documentsError}</p>}
+                {deleteError && <p className={styles.error} role="alert">{deleteError}</p>}
                 {!documentsLoading && documents.length > 0 && <div className={styles.libraryTools}>
                   <label className={styles.librarySearchLabel} htmlFor="document-search">Find a document</label>
                   <input id="document-search" className={styles.librarySearch} type="search" value={documentSearch} onChange={(event) => setDocumentSearch(event.target.value)} placeholder="Search filenames…" />
