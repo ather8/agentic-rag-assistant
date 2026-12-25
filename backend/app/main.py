@@ -1,4 +1,5 @@
 import csv
+import logging
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -12,6 +13,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import or_, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.agent import ModelError, WebPassage, build_agent
@@ -34,6 +36,7 @@ from app.parsing import ParseError, UnsupportedFileType
 from app.retrieval import retrieve
 
 SNIPPET_CHARS = 200
+logger = logging.getLogger(__name__)
 
 
 @lru_cache
@@ -128,6 +131,7 @@ class AgentResponse(BaseModel):
     # This does not prove that the source supports the claim.
     citations_ok: bool | None
     sources: list[AgentSourceOut]
+    saved: bool = True  # False if query history could not be written
 
 
 class QueryHistorySummaryOut(BaseModel):
@@ -273,8 +277,14 @@ def agent_ask(
         citations_ok=response.citations_ok,
         sources=[source.model_dump() for source in response.sources],
     )
-    session.add(history_item)
-    session.commit()
+    try:
+        session.add(history_item)
+        session.commit()
+    except SQLAlchemyError as exc:
+        session.rollback()
+        # Only the type: the message can contain the question and the answer
+        logger.error("Could not save query history (%s).", type(exc).__name__)
+        response.saved = False
     return response
 
 

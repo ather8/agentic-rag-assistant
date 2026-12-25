@@ -18,6 +18,7 @@ type AgentAnswer = {
   grounded: boolean;
   citations_ok: boolean | null;
   sources: Source[];
+  saved?: boolean;
 };
 
 type FullSource = {
@@ -538,6 +539,7 @@ export default function Home() {
                     </div>
                   </div>
                   {copyFeedback && <p className={styles.copyFeedback} role="status">{copyFeedback}</p>}
+                  {result.saved === false && <p className={styles.warning} role="status">This answer could not be saved to query history. Copy it if you need to keep it.</p>}
                   <div className={styles.answer} dir="auto">{renderAnswer(result.answer)}</div>
                   {result.grounded && result.citations_ok === false && <p className={styles.warning}>Some citations do not match the returned sources. Review them before relying on this answer.</p>}
                   {result.sources.length > 0 && <><h3 className={styles.sourcesHeading}>{result.grounded ? "Retrieved sources" : "Passages searched (none used)"}</h3><ul className={styles.sources}>{result.sources.map((source) => <li key={source.n} className={`${styles.source} ${source.cited ? styles.cited : ""} ${activeCitation === source.n ? styles.activeSource : ""}`}><strong>[{source.n}] {source.title}{source.page !== null && ` · page ${source.page}`}</strong><span className={styles.sourceMeta}>{source.cited ? "CITED" : "RETRIEVED"}{source.kind === "web" ? " · WEB" : " · DOCUMENT"}</span><p>{source.snippet}</p>{source.kind === "document" && source.chunk_id !== null && <button className={styles.inspectButton} type="button" onClick={() => void inspectSource(source)} disabled={sourceLoadingId !== null}>{sourceLoadingId === source.chunk_id ? "Loading passage…" : "Inspect full passage →"}</button>}</li>)}</ul>

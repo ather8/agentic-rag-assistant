@@ -39,7 +39,7 @@ def test_flags_missing_or_invented_citations(client, answer):  # noqa: F811
 def test_refusal(client):  # noqa: F811
     scripted(AIMessage("From memory."))
     body = post(client).json()
-    assert body == {"answer": NO_ANSWER, "grounded": False, "citations_ok": None, "sources": []}
+    assert body == {"answer": NO_ANSWER, "grounded": False, "citations_ok": None, "sources": [], "saved": True}
 
 
 def test_not_configured_is_503(client):  # noqa: F811
@@ -162,3 +162,21 @@ def test_history_export_includes_all_matching_entries_and_sources(client):  # no
 
 def test_history_export_validates_search_length(client):  # noqa: F811
     assert client.get("/history/export?q=" + "x" * 201).status_code == 422
+
+
+def test_answer_is_returned_when_history_cannot_be_saved(client, monkeypatch):  # noqa: F811
+    from sqlalchemy.exc import OperationalError
+    from sqlalchemy.orm import Session
+
+    def fail(self):
+        raise OperationalError("INSERT", {}, Exception("connection lost"))
+
+    upload(client, "fr.txt", b"Paris is the capital of France.")
+    scripted(ask_for("capital of France"), AIMessage("Paris [1]."))
+    with monkeypatch.context() as patch:
+        patch.setattr(Session, "commit", fail)
+        response = post(client)
+
+    assert response.status_code == 200
+    assert (response.json()["answer"], response.json()["saved"]) == ("Paris [1].", False)
+    assert client.get("/history").json() == []
