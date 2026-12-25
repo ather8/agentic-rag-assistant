@@ -113,6 +113,7 @@ export default function Home() {
   const [fullSource, setFullSource] = useState<FullSource | null>(null);
   const [sourceLoadingId, setSourceLoadingId] = useState<number | null>(null);
   const [sourceError, setSourceError] = useState<string | null>(null);
+  const [activeCitation, setActiveCitation] = useState<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const fileProblem = file ? checkFile(file) : null;
 
@@ -186,6 +187,7 @@ export default function Home() {
 
   async function inspectSource(source: Source) {
     if (source.kind !== "document" || source.chunk_id === null) return;
+    setActiveCitation(source.n);
     setSourceLoadingId(source.chunk_id);
     setSourceError(null);
     setFullSource(null);
@@ -206,6 +208,7 @@ export default function Home() {
     setResult(null);
     setFullSource(null);
     setSourceError(null);
+    setActiveCitation(null);
     try {
       setResult(await askAgent(question));
     } catch (e) {
@@ -213,6 +216,39 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function renderAnswer(answer: string) {
+    // Citation numbers are resolved by the backend-provided `n`, never by array position.
+    const parts = answer.split(/(\[\d+\])/g);
+    return parts.map((part, index) => {
+      const match = /^\[(\d+)\]$/.exec(part);
+      if (!match) return <span key={`text-${index}`}>{part}</span>;
+      const number = Number(match[1]);
+      const source = result?.sources.find((item) => item.n === number);
+      if (!source) return <span key={`unknown-${index}`}>{part}</span>;
+      if (source.kind === "web") {
+        let safeUrl: string | null = null;
+        try {
+          const parsed = new URL(source.title);
+          if (parsed.protocol === "https:" || parsed.protocol === "http:") safeUrl = parsed.href;
+        } catch { /* Keep malformed or non-web source labels non-clickable. */ }
+        return safeUrl ? (
+          <a key={`citation-${index}`} className={`${styles.citation} ${activeCitation === number ? styles.activeCitation : ""}`}
+            href={safeUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open web source ${number}`}>
+            {part} ↗
+          </a>
+        ) : <span key={`unknown-${index}`}>{part}</span>;
+      }
+      return (
+        <button key={`citation-${index}`} type="button"
+          className={`${styles.citation} ${activeCitation === number ? styles.activeCitation : ""}`}
+          onClick={() => void inspectSource(source)} disabled={sourceLoadingId !== null}
+          aria-label={`Inspect document source ${number}`} aria-pressed={activeCitation === number}>
+          {part}
+        </button>
+      );
+    });
   }
 
   return (
@@ -261,12 +297,12 @@ export default function Home() {
                 {loading && <div className={styles.loadingState} role="status"><span className={styles.spinner} /> Searching documents and preparing an answer…</div>}
                 {result && <div className={styles.answerBlock}>
                   <div className={styles.answerTitle}><h3>Answer</h3><span className={result.grounded ? styles.grounded : styles.ungrounded}>{result.grounded ? "DOCUMENT-GROUNDED" : "NOT GROUNDED"}</span></div>
-                  <div className={styles.answer} dir="auto">{result.answer}</div>
+                  <div className={styles.answer} dir="auto">{renderAnswer(result.answer)}</div>
                   {result.grounded && result.citations_ok === false && <p className={styles.warning}>Some citations do not match the returned sources. Review them before relying on this answer.</p>}
-                  {result.sources.length > 0 && <><h3 className={styles.sourcesHeading}>{result.grounded ? "Retrieved sources" : "Passages searched (none used)"}</h3><ul className={styles.sources}>{result.sources.map((source) => <li key={source.n} className={`${styles.source} ${source.cited ? styles.cited : ""}`}><strong>[{source.n}] {source.title}{source.page !== null && ` · page ${source.page}`}</strong><span className={styles.sourceMeta}>{source.cited ? "CITED" : "RETRIEVED"}{source.kind === "web" ? " · WEB" : " · DOCUMENT"}</span><p>{source.snippet}</p>{source.kind === "document" && source.chunk_id !== null && <button className={styles.inspectButton} type="button" onClick={() => void inspectSource(source)} disabled={sourceLoadingId !== null}>{sourceLoadingId === source.chunk_id ? "Loading passage…" : "Inspect full passage →"}</button>}</li>)}</ul>
+                  {result.sources.length > 0 && <><h3 className={styles.sourcesHeading}>{result.grounded ? "Retrieved sources" : "Passages searched (none used)"}</h3><ul className={styles.sources}>{result.sources.map((source) => <li key={source.n} className={`${styles.source} ${source.cited ? styles.cited : ""} ${activeCitation === source.n ? styles.activeSource : ""}`}><strong>[{source.n}] {source.title}{source.page !== null && ` · page ${source.page}`}</strong><span className={styles.sourceMeta}>{source.cited ? "CITED" : "RETRIEVED"}{source.kind === "web" ? " · WEB" : " · DOCUMENT"}</span><p>{source.snippet}</p>{source.kind === "document" && source.chunk_id !== null && <button className={styles.inspectButton} type="button" onClick={() => void inspectSource(source)} disabled={sourceLoadingId !== null}>{sourceLoadingId === source.chunk_id ? "Loading passage…" : "Inspect full passage →"}</button>}</li>)}</ul>
                   {sourceError && <p className={styles.error} role="alert">{sourceError}</p>}
                   {fullSource && <section className={styles.sourceDetail} aria-live="polite" aria-label="Full source passage">
-                    <div className={styles.sourceDetailHeader}><div><p className={styles.eyebrow}>SOURCE INSPECTION</p><h4>{fullSource.filename}</h4><p>Document #{fullSource.document_id} · Chunk {fullSource.chunk_index}{fullSource.page !== null ? ` · Page ${fullSource.page}` : " · Page not available"}</p></div><button className={styles.closeSourceButton} type="button" onClick={() => setFullSource(null)} aria-label="Close source passage">×</button></div>
+                    <div className={styles.sourceDetailHeader}><div><p className={styles.eyebrow}>SOURCE INSPECTION</p><h4>{fullSource.filename}</h4><p>Document #{fullSource.document_id} · Chunk {fullSource.chunk_index}{fullSource.page !== null ? ` · Page ${fullSource.page}` : " · Page not available"}</p></div><button className={styles.closeSourceButton} type="button" onClick={() => { setFullSource(null); setActiveCitation(null); }} aria-label="Close source passage">×</button></div>
                     <pre className={styles.fullPassage} dir="auto">{fullSource.content}</pre>
                   </section>}
                   </>}
