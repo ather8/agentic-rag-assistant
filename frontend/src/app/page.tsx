@@ -20,6 +20,15 @@ type AgentAnswer = {
   sources: Source[];
 };
 
+type FullSource = {
+  chunk_id: number;
+  document_id: number;
+  filename: string;
+  page: number | null;
+  chunk_index: number;
+  content: string;
+};
+
 type UploadedDocument = {
   id: number;
   filename: string;
@@ -60,6 +69,12 @@ async function uploadDocument(file: File): Promise<UploadedDocument> {
   return response.json();
 }
 
+async function getFullSource(chunkId: number): Promise<FullSource> {
+  const response = await fetch(`/api/sources/${chunkId}`, { cache: "no-store" });
+  if (!response.ok) throw new Error(await errorMessage(response, "Could not load the full source passage."));
+  return response.json();
+}
+
 async function deleteDocument(id: number): Promise<void> {
   const response = await fetch(`/api/documents/${id}`, { method: "DELETE" });
   if (!response.ok) throw new Error(await errorMessage(response, "Could not delete document."));
@@ -95,6 +110,9 @@ export default function Home() {
   const [uploading, setUploading] = useState(false);
   const [uploaded, setUploaded] = useState<UploadedDocument | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [fullSource, setFullSource] = useState<FullSource | null>(null);
+  const [sourceLoadingId, setSourceLoadingId] = useState<number | null>(null);
+  const [sourceError, setSourceError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const fileProblem = file ? checkFile(file) : null;
 
@@ -148,12 +166,28 @@ export default function Home() {
     }
   }
 
+  async function inspectSource(source: Source) {
+    if (source.kind !== "document" || source.chunk_id === null) return;
+    setSourceLoadingId(source.chunk_id);
+    setSourceError(null);
+    setFullSource(null);
+    try {
+      setFullSource(await getFullSource(source.chunk_id));
+    } catch (e) {
+      setSourceError(e instanceof Error ? e.message : "Could not load the full source passage.");
+    } finally {
+      setSourceLoadingId(null);
+    }
+  }
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!question.trim() || loading) return;
     setLoading(true);
     setError(null);
     setResult(null);
+    setFullSource(null);
+    setSourceError(null);
     try {
       setResult(await askAgent(question));
     } catch (e) {
@@ -211,7 +245,13 @@ export default function Home() {
                   <div className={styles.answerTitle}><h3>Answer</h3><span className={result.grounded ? styles.grounded : styles.ungrounded}>{result.grounded ? "DOCUMENT-GROUNDED" : "NOT GROUNDED"}</span></div>
                   <div className={styles.answer} dir="auto">{result.answer}</div>
                   {result.grounded && result.citations_ok === false && <p className={styles.warning}>Some citations do not match the returned sources. Review them before relying on this answer.</p>}
-                  {result.sources.length > 0 && <><h3 className={styles.sourcesHeading}>{result.grounded ? "Retrieved sources" : "Passages searched (none used)"}</h3><ul className={styles.sources}>{result.sources.map((source) => <li key={source.n} className={`${styles.source} ${source.cited ? styles.cited : ""}`}><strong>[{source.n}] {source.title}{source.page !== null && ` · page ${source.page}`}</strong><span className={styles.sourceMeta}>{source.cited ? "CITED" : "RETRIEVED"}{source.kind === "web" ? " · WEB" : " · DOCUMENT"}</span><p>{source.snippet}</p></li>)}</ul></>}
+                  {result.sources.length > 0 && <><h3 className={styles.sourcesHeading}>{result.grounded ? "Retrieved sources" : "Passages searched (none used)"}</h3><ul className={styles.sources}>{result.sources.map((source) => <li key={source.n} className={`${styles.source} ${source.cited ? styles.cited : ""}`}><strong>[{source.n}] {source.title}{source.page !== null && ` · page ${source.page}`}</strong><span className={styles.sourceMeta}>{source.cited ? "CITED" : "RETRIEVED"}{source.kind === "web" ? " · WEB" : " · DOCUMENT"}</span><p>{source.snippet}</p>{source.kind === "document" && source.chunk_id !== null && <button className={styles.inspectButton} type="button" onClick={() => void inspectSource(source)} disabled={sourceLoadingId !== null}>{sourceLoadingId === source.chunk_id ? "Loading passage…" : "Inspect full passage →"}</button>}</li>)}</ul>
+                  {sourceError && <p className={styles.error} role="alert">{sourceError}</p>}
+                  {fullSource && <section className={styles.sourceDetail} aria-live="polite" aria-label="Full source passage">
+                    <div className={styles.sourceDetailHeader}><div><p className={styles.eyebrow}>SOURCE INSPECTION</p><h4>{fullSource.filename}</h4><p>Document #{fullSource.document_id} · Chunk {fullSource.chunk_index}{fullSource.page !== null ? ` · Page ${fullSource.page}` : " · Page not available"}</p></div><button className={styles.closeSourceButton} type="button" onClick={() => setFullSource(null)} aria-label="Close source passage">×</button></div>
+                    <pre className={styles.fullPassage} dir="auto">{fullSource.content}</pre>
+                  </section>}
+                  </>}
                 </div>}
               </section>
 

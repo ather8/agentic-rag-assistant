@@ -1,42 +1,46 @@
-# Agentic RAG Assistant — Update 01
+# Agentic RAG Assistant — Update 02
 
-This incremental update adds the first approved functional improvements and the dark, fixed-sidebar application shell.
+## Full source passage inspection
 
-## Included
-- Live document library backed by `GET /documents`.
-- Document filename, indexed passage count, and upload date.
-- Manual refresh and automatic refresh after a successful upload.
-- Document deletion with a browser confirmation, backed by `DELETE /documents/{document_id}`.
-- Upload feedback and refreshed document totals.
-- Dark enterprise styling inspired by the supplied UAE Command Center reference.
-- Responsive layout for narrower screens.
+Extract this ZIP directly into your existing `frontend` folder, preserving the included `src/app/` paths and allowing the changed files to be overwritten.
 
-## Apply
-1. Unzip this archive into the root of your existing **frontend** project, preserving the folder structure and allowing files to be replaced.
-2. Keep your existing `.env.local`, `src/proxy.ts`, backend, and all other files unchanged.
-3. Restart the Next.js development server.
+### Included changes
 
-No backend changes are included. The existing backend already exposes the document list and delete endpoints. The Next.js rewrite for the document-specific delete route is added here; the existing authentication proxy remains unchanged and continues to protect `/api/*` requests.
+- Adds the authenticated Next.js rewrite `/api/sources/:chunkId` to the existing FastAPI `GET /sources/{chunk_id}` endpoint.
+- Adds an **Inspect full passage** action to document-source cards returned with an AI answer.
+- Fetches the full passage only when requested (no eager loading of all source text).
+- Displays filename, document ID, chunk index, page number when available, and the complete passage.
+- Adds loading, error, and close states.
+- Keeps the existing question and answer visible while the passage is inspected.
+- Web sources are not offered the document-chunk inspection action.
 
-## Validate
-From the frontend project directory:
+## Files included
 
-```bash
+- `src/app/page.tsx`
+- `src/app/page.module.css`
+- `next.config.ts`
+
+No backend files, database schema, authentication logic, or RAG pipeline are changed.
+
+## Git commands
+
+Run these from the repository root (`D:\Projects\agentic-rag-assistant`):
+
+```powershell
+git status
+git add frontend/
+git commit -m "feat: add full source passage inspection"
+git push origin main
+```
+
+## Validation
+
+The source endpoint and response fields were checked against the supplied FastAPI code and its existing tests. A local frontend build/lint could not be completed in the packaging environment because dependencies were not installed and `npm ci` timed out. After extracting, run the following from `frontend`:
+
+```powershell
 npm run lint
 npx tsc --noEmit
 npm run build
 ```
 
-Then verify that the library loads, refresh works, upload adds a document to the list, and deletion removes it after confirmation.
-
-## Git commands
-Review the changes first, then commit directly to `main`:
-
-```bash
-git status
-git add src/app/page.tsx src/app/page.module.css src/app/globals.css next.config.ts
-git commit -m "feat: add document library and dark workspace"
-git push origin main
-```
-
-Do not use `git add .` if you have unrelated local changes; stage only the listed files.
+Then test by asking a question that returns at least one document source and selecting **Inspect full passage**. Confirm the complete passage and its metadata appear, then close the panel and verify the answer remains visible.
