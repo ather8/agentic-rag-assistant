@@ -114,6 +114,7 @@ export default function Home() {
   const [sourceLoadingId, setSourceLoadingId] = useState<number | null>(null);
   const [sourceError, setSourceError] = useState<string | null>(null);
   const [activeCitation, setActiveCitation] = useState<number | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const fileProblem = file ? checkFile(file) : null;
 
@@ -209,12 +210,36 @@ export default function Home() {
     setFullSource(null);
     setSourceError(null);
     setActiveCitation(null);
+    setCopyFeedback(null);
     try {
       setResult(await askAgent(question));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function copyAnswer(includeSources: boolean) {
+    if (!result) return;
+
+    const citedSources = result.sources.filter((source) => source.cited);
+    let textToCopy = result.answer;
+
+    if (includeSources) {
+      const references = citedSources.map((source) => {
+        const location = source.page !== null ? ` · page ${source.page}` : "";
+        const kind = source.kind === "web" ? "Web" : "Document";
+        return `[${source.n}] ${kind}: ${source.title}${location}${source.snippet ? `\n${source.snippet}` : ""}`;
+      });
+      textToCopy += `\n\nSources\n${references.length ? references.join("\n\n") : "No sources were marked as cited."}`;
+    }
+
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setCopyFeedback(includeSources ? "Answer and cited sources copied." : "Answer copied.");
+    } catch {
+      setCopyFeedback("Clipboard access is unavailable in this browser.");
     }
   }
 
@@ -296,7 +321,15 @@ export default function Home() {
                 {error && <p className={styles.error} role="alert">{error}</p>}
                 {loading && <div className={styles.loadingState} role="status"><span className={styles.spinner} /> Searching documents and preparing an answer…</div>}
                 {result && <div className={styles.answerBlock}>
-                  <div className={styles.answerTitle}><h3>Answer</h3><span className={result.grounded ? styles.grounded : styles.ungrounded}>{result.grounded ? "DOCUMENT-GROUNDED" : "NOT GROUNDED"}</span></div>
+                  <div className={styles.answerTitle}>
+                    <h3>Answer</h3>
+                    <div className={styles.answerTools}>
+                      <span className={result.grounded ? styles.grounded : styles.ungrounded}>{result.grounded ? "DOCUMENT-GROUNDED" : "NOT GROUNDED"}</span>
+                      <button className={styles.answerAction} type="button" onClick={() => void copyAnswer(false)}>Copy answer</button>
+                      <button className={styles.answerAction} type="button" onClick={() => void copyAnswer(true)}>Copy with sources</button>
+                    </div>
+                  </div>
+                  {copyFeedback && <p className={styles.copyFeedback} role="status">{copyFeedback}</p>}
                   <div className={styles.answer} dir="auto">{renderAnswer(result.answer)}</div>
                   {result.grounded && result.citations_ok === false && <p className={styles.warning}>Some citations do not match the returned sources. Review them before relying on this answer.</p>}
                   {result.sources.length > 0 && <><h3 className={styles.sourcesHeading}>{result.grounded ? "Retrieved sources" : "Passages searched (none used)"}</h3><ul className={styles.sources}>{result.sources.map((source) => <li key={source.n} className={`${styles.source} ${source.cited ? styles.cited : ""} ${activeCitation === source.n ? styles.activeSource : ""}`}><strong>[{source.n}] {source.title}{source.page !== null && ` · page ${source.page}`}</strong><span className={styles.sourceMeta}>{source.cited ? "CITED" : "RETRIEVED"}{source.kind === "web" ? " · WEB" : " · DOCUMENT"}</span><p>{source.snippet}</p>{source.kind === "document" && source.chunk_id !== null && <button className={styles.inspectButton} type="button" onClick={() => void inspectSource(source)} disabled={sourceLoadingId !== null}>{sourceLoadingId === source.chunk_id ? "Loading passage…" : "Inspect full passage →"}</button>}</li>)}</ul>
