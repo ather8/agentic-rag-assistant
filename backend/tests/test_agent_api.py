@@ -139,6 +139,25 @@ def test_history_search_paginates_filtered_results(client):  # noqa: F811
     assert len(second.json()) == 1
 
 
+def test_history_search_treats_wildcards_as_plain_text(client):  # noqa: F811
+    from app.db import SessionLocal
+    from app.models import QueryHistory
+
+    with SessionLocal() as session:
+        session.add_all([
+            QueryHistory(question=question, answer="Answer", grounded=True, citations_ok=True, sources=[])
+            for question in ["Is it 100% local?", "What is top_k?", "What does top-k mean?"]
+        ])
+        session.commit()
+
+    for term, expected in [("%25", "Is it 100% local?"), ("top_k", "What is top_k?")]:
+        found = client.get(f"/history?q={term}")
+        assert [item["question"] for item in found.json()] == [expected]
+        exported = client.get(f"/history/export?q={term}").text
+        assert expected in exported
+        assert "top-k" not in exported
+
+
 def test_history_export_includes_all_matching_entries_and_sources(client):  # noqa: F811
     from app.db import SessionLocal
     from app.models import QueryHistory

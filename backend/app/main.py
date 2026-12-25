@@ -302,9 +302,11 @@ def list_query_history(
     if len(search_term) > 200:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "q must be 200 characters or fewer.")
     if search_term:
-        pattern = f"%{search_term}%"
         statement = statement.where(
-            or_(QueryHistory.question.ilike(pattern), QueryHistory.answer.ilike(pattern))
+            or_(
+                QueryHistory.question.icontains(search_term, autoescape=True),
+                QueryHistory.answer.icontains(search_term, autoescape=True),
+            )
         )
 
     return list(
@@ -325,9 +327,11 @@ def export_query_history(session: SessionDep, q: str | None = None) -> Response:
 
     statement = select(QueryHistory)
     if search_term:
-        pattern = f"%{search_term}%"
         statement = statement.where(
-            or_(QueryHistory.question.ilike(pattern), QueryHistory.answer.ilike(pattern))
+            or_(
+                QueryHistory.question.icontains(search_term, autoescape=True),
+                QueryHistory.answer.icontains(search_term, autoescape=True),
+            )
         )
     items = list(session.scalars(
         statement.order_by(QueryHistory.created_at.desc(), QueryHistory.id.desc()).limit(5001)
