@@ -6,9 +6,9 @@ Upload documents (`.txt`, `.md`, `.pdf`), ask questions, and get answers with nu
 citations that point back to the exact passage and page. English and Arabic questions are
 supported, including an Arabic question about an English document.
 
-**Status:** Week 4 of a six-week build. Backend, tool-using agent, MCP server and a basic web
-page work locally, behind a shared API key and a page password. The full answer-level
-evaluation and deployment are still to come.
+**Status:** Backend, tool-using agent, MCP server and a basic web page work locally, behind a
+shared API key and a page password. Answers have been [evaluated](#evaluation). Deployment is
+still to come.
 
 ## How it works
 
@@ -144,18 +144,42 @@ Tests use a deterministic fake embedder and scripted fake chat models, so they a
 need no model download or API key. Database tests need `TEST_DATABASE_URL`. CI runs the
 backend tests against a pgvector Postgres container and lints and builds the frontend.
 
+## Evaluation
+
+64 questions (51 answerable, 13 unanswerable) over six English and Arabic documents. The agent
+ran on `nvidia/nemotron-3.5-lightning:free`. The baseline is `/ask` in extractive mode, which
+quotes the top passages without a language model.
+
+| Measure                          | `/ask` baseline, automatic | Agent, automatic | Agent, hand-checked |
+| -------------------------------- | -------------------------- | ---------------- | ------------------- |
+| Answerable, correct              | 25/51                      | 34/51            | 41/51               |
+| Unanswerable, correctly refused  | 0/13                       | 12/13            | 13/13               |
+| Expected source among citations  | 45/51                      | 40/51            | not checked         |
+
+How to read these figures:
+
+- Only answers flagged by the automatic scorer were checked by hand. Passed answers were not,
+  and neither was the baseline, so compare the baseline with the agent's automatic column.
+- For the baseline, "correct" only means the expected facts appear in the quoted text.
+- The baseline cites every passage it quotes, so its source figure is not a like-for-like
+  comparison with the agent, which chooses what to cite.
+- The agent's answers were generated once and cached. Its source figure comes from those same
+  answers rescored after a citation parser fix (39/51 before). On the same basis, citations
+  were valid for 42/51 answerable questions (41/51 before).
+- A later prompt change keeps the refusal sentence in English. The figures above do not use it.
+
+Details are in `backend/evaluation/results/`.
+
+Retrieval alone, on the same questions: hit@1 0.78, hit@3 0.88 (Arabic 0.65 / 0.80, English
+0.87 / 0.94).
+
 ## Known limitations
 
 - No user accounts, and no limit on password or key guesses.
-- The agent has been tried by hand on a few questions, not evaluated. The numbers below are for
-  retrieval only, so no accuracy figure exists for agent answers yet.
-- Retrieval evaluation: 64 questions (51 answerable, 13 unanswerable) over six English and
-  Arabic documents (hit@1 0.78, hit@3 0.88; Arabic 0.65 / 0.80, English 0.87 / 0.94; see
-  `evaluation/results/baseline_retrieval_64q.txt`). The six newest questions deliberately
-  share no Latin terms with the passage that answers them, and four of the six were not in
-  the top five, so cross-language retrieval is the weak spot. Top scores for answerable and
-  unanswerable questions overlap, so no similarity cutoff separates them; refusals have to
-  come from the model and will be measured at answer level.
+- Cross-language retrieval is a weak spot: four of six questions that share no Latin terms
+  with the passage that answers them did not find it in the top five.
+- Top retrieval scores for answerable and unanswerable questions overlap, so no similarity
+  cutoff separates them. Refusals have to come from the model.
 - Retrieval always returns `top_k` chunks, relevant or not. The model usually ignores the
   extra ones, and the `cited` flag shows which sources the answer used.
 - No masking of personal data in documents sent to the model.
