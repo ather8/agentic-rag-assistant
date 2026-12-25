@@ -1,4 +1,3 @@
-import re
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -21,6 +20,7 @@ from app.generation import (
     Generator,
     build_generator,
     is_refusal,
+    cited_numbers,
     parse_citations,
 )
 from app.ingest import ingest_document
@@ -219,7 +219,7 @@ def agent_ask(
     passages = result.get("passages", [])
     grounded = not is_refusal(answer)
     cited = set(parse_citations(answer, len(passages))) if grounded else set()
-    numbers = {int(n) for n in re.findall(r"\[(\d+)\]", answer)}
+    numbers = cited_numbers(answer)
     sources = []
     for n, p in enumerate(passages, start=1):
         web = isinstance(p, WebPassage)
