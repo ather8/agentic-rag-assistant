@@ -4,14 +4,15 @@ Run over stdio with `python -m app.mcp_server`. stdout carries the protocol,
 so nothing here may print to it.
 """
 
+import json
 import logging
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from functools import wraps
-from typing import Any
 
 from mcp.server.mcpserver import MCPServer
-from mcp_types import ToolAnnotations
+from mcp.server.mcpserver.exceptions import ToolError as ClientError
+from mcp_types import CallToolResult, TextContent, ToolAnnotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -49,7 +50,8 @@ def safe(tool):
             error = from_exception(exc)
             if error.code.value == "internal":
                 log.exception("tool %s failed", tool.__name__)
-            raise error from None
+            # The SDK passes on the message of its own ToolError only
+            raise ClientError(error.message) from None
 
     return run
 
@@ -79,11 +81,20 @@ def build_server(
 
     @server.tool(annotations=READ_ONLY)
     @safe
-    def list_documents() -> list[dict[str, Any]]:
-        """List the uploaded documents (id, filename, number of chunks)."""
+    def list_documents() -> CallToolResult:
+        """List the uploaded documents (id, filename, number of chunks).
+
+        If the list is too long, `truncated` is true and `cut` counts what was left out.
+        """
         with session_factory() as session:
             rows = session.scalars(select(Document).order_by(Document.id))
-            return [{"id": d.id, "filename": d.filename, "n_chunks": d.n_chunks} for d in rows]
+            documents = [{"id": d.id, "filename": d.filename, "n_chunks": d.n_chunks} for d in rows]
+        fitted = fit_to_budget({"documents": documents}, list_fields=["documents"], budget=budget)
+        # Built by hand: the SDK would indent the text, which takes it past the budget
+        text = json.dumps(fitted, ensure_ascii=False, separators=(",", ":"))
+        return CallToolResult(
+            content=[TextContent(type="text", text=text)], structured_content=fitted
+        )
 
     return server
 

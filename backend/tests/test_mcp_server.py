@@ -40,12 +40,24 @@ def test_search_with_nothing_stored(session, embedder):
 def test_blank_query_is_an_error(session, embedder):
     _, result = call(session, embedder, "search_documents", {"query": "   "})
     assert result.is_error
+    assert "query must be 1 to 2000 characters" in result.content[0].text
 
 
 def test_list_documents(session, embedder):
     ingest_document(session, embedder, "fr.txt", "text/plain", b"Paris is the capital of France.")
     _, result = call(session, embedder, "list_documents")
-    assert result.structured_content["result"][0]["filename"] == "fr.txt"
+    assert result.structured_content["documents"][0]["filename"] == "fr.txt"
+    assert result.structured_content["truncated"] is False
+
+
+def test_long_document_list_is_cut_and_marked(session, embedder):
+    for i in range(20):
+        ingest_document(session, embedder, f"doc{i}.txt", "text/plain", f"Text {i}.".encode())
+    _, result = call(session, embedder, "list_documents", budget=500)
+    listed = result.structured_content
+    assert listed["truncated"] is True
+    assert len(listed["documents"]) + listed["cut"]["documents"] == 20
+    assert len(result.content[0].text.encode()) <= 500
 
 
 def test_internal_failure_does_not_leak_the_exception_text(session, embedder):
