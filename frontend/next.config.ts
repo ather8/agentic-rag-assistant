@@ -12,14 +12,14 @@ const nextConfig: NextConfig = {
     proxyClientMaxBodySize: "11mb",
   },
   async rewrites() {
-    // Only the document and agent endpoints used by the page are exposed.
+    // Only what the page needs is exposed; deleting documents stays unreachable from here.
     // src/proxy.ts asks for a password and adds the API key.
     // Rewrites ignore the HTTP method, so GET /api/documents (the list) is reachable too.
     return [
       { source: "/api/agent/ask", destination: `${backend}/agent/ask` },
       { source: "/api/documents", destination: `${backend}/documents` },
-      { source: "/api/documents/:documentId", destination: `${backend}/documents/:documentId` },
-      { source: "/api/sources/:chunkId", destination: `${backend}/sources/:chunkId` },
+      { source: "/api/history", destination: `${backend}/history` },
+      { source: "/api/history/:historyId", destination: `${backend}/history/:historyId` },
     ];
   },
 };

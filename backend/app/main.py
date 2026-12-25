@@ -26,7 +26,7 @@ from app.generation import (
 )
 from app.ingest import ingest_document
 from app.llm import build_chat_model
-from app.models import Chunk, Document
+from app.models import Chunk, Document, QueryHistory
 from app.parsing import ParseError, UnsupportedFileType
 from app.retrieval import retrieve
 
@@ -125,6 +125,27 @@ class AgentResponse(BaseModel):
     # This does not prove that the source supports the claim.
     citations_ok: bool | None
     sources: list[AgentSourceOut]
+
+
+class QueryHistorySummaryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    question: str
+    grounded: bool
+    created_at: datetime
+
+
+class QueryHistoryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    question: str
+    answer: str
+    grounded: bool
+    citations_ok: bool | None
+    sources: list[AgentSourceOut]
+    created_at: datetime
 
 
 class ChunkOut(BaseModel):
@@ -236,12 +257,57 @@ def agent_ask(
                 cited=n in cited,
             )
         )
-    return AgentResponse(
+    response = AgentResponse(
         answer=answer,
         grounded=grounded,
         citations_ok=bool(numbers) and numbers == cited if grounded else None,
         sources=sources,
     )
+    history_item = QueryHistory(
+        question=body.question,
+        answer=response.answer,
+        grounded=response.grounded,
+        citations_ok=response.citations_ok,
+        sources=[source.model_dump() for source in response.sources],
+    )
+    session.add(history_item)
+    session.commit()
+    return response
+
+
+@app.get("/history", response_model=list[QueryHistorySummaryOut])
+def list_query_history(
+    session: SessionDep, limit: int = 50, offset: int = 0
+) -> list[QueryHistory]:
+    if not 1 <= limit <= 100:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "limit must be between 1 and 100.")
+    if offset < 0:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "offset must not be negative.")
+    return list(
+        session.scalars(
+            select(QueryHistory)
+            .order_by(QueryHistory.created_at.desc(), QueryHistory.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+    )
+
+
+@app.get("/history/{history_id}", response_model=QueryHistoryOut)
+def get_query_history(history_id: int, session: SessionDep) -> QueryHistory:
+    item = session.get(QueryHistory, history_id)
+    if item is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "History item not found.")
+    return item
+
+
+@app.delete("/history/{history_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_query_history(history_id: int, session: SessionDep) -> None:
+    item = session.get(QueryHistory, history_id)
+    if item is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "History item not found.")
+    session.delete(item)
+    session.commit()
 
 
 @app.get("/sources/{chunk_id}", response_model=ChunkOut)

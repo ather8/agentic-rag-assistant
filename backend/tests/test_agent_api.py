@@ -60,3 +60,39 @@ def test_model_failure(client, provider_status, expected):  # noqa: F811
     response = post(client)
     assert response.status_code == expected
     assert "secret" not in response.text
+
+def test_agent_answer_is_saved_and_can_be_reopened(client):  # noqa: F811
+    upload(client, "fr.txt", b"Paris is the capital of France.")
+    scripted(ask_for("capital of France"), AIMessage("Paris [1]."))
+
+    response = post(client)
+    assert response.status_code == 200
+
+    listing = client.get("/history")
+    assert listing.status_code == 200
+    items = listing.json()
+    assert len(items) == 1
+    assert items[0]["question"] == "What is the capital of France?"
+    assert items[0]["grounded"] is True
+
+    detail = client.get(f"/history/{items[0]['id']}")
+    assert detail.status_code == 200
+    saved = detail.json()
+    assert saved["answer"] == "Paris [1]."
+    assert saved["citations_ok"] is True
+    assert saved["sources"][0]["title"] == "fr.txt"
+
+
+def test_history_can_be_deleted(client):  # noqa: F811
+    scripted(AIMessage("I cannot answer that from the available sources."))
+    post(client)
+    item_id = client.get("/history").json()[0]["id"]
+
+    assert client.delete(f"/history/{item_id}").status_code == 204
+    assert client.get("/history").json() == []
+    assert client.get(f"/history/{item_id}").status_code == 404
+
+
+def test_history_list_validates_pagination(client):  # noqa: F811
+    assert client.get("/history?limit=0").status_code == 422
+    assert client.get("/history?offset=-1").status_code == 422

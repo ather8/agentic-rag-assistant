@@ -37,6 +37,19 @@ type UploadedDocument = {
   created_at: string;
 };
 
+type HistorySummary = {
+  id: number;
+  question: string;
+  grounded: boolean;
+  created_at: string;
+};
+
+type HistoryDetail = HistorySummary & {
+  answer: string;
+  citations_ok: boolean | null;
+  sources: Source[];
+};
+
 const ACCEPTED_EXTENSIONS = [".txt", ".md", ".pdf"];
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
@@ -80,6 +93,23 @@ async function deleteDocument(id: number): Promise<void> {
   if (!response.ok) throw new Error(await errorMessage(response, "Could not delete document."));
 }
 
+async function listHistory(): Promise<HistorySummary[]> {
+  const response = await fetch("/api/history?limit=50", { cache: "no-store" });
+  if (!response.ok) throw new Error(await errorMessage(response, "Could not load query history."));
+  return response.json();
+}
+
+async function getHistoryItem(id: number): Promise<HistoryDetail> {
+  const response = await fetch(`/api/history/${id}`, { cache: "no-store" });
+  if (!response.ok) throw new Error(await errorMessage(response, "Could not open this saved answer."));
+  return response.json();
+}
+
+async function deleteHistoryItem(id: number): Promise<void> {
+  const response = await fetch(`/api/history/${id}`, { method: "DELETE" });
+  if (!response.ok) throw new Error(await errorMessage(response, "Could not delete this history item."));
+}
+
 function checkFile(file: File): string | null {
   const name = file.name.toLowerCase();
   if (!ACCEPTED_EXTENSIONS.some((extension) => name.endsWith(extension))) {
@@ -106,6 +136,12 @@ export default function Home() {
   const [documentsLoading, setDocumentsLoading] = useState(true);
   const [documentsError, setDocumentsError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [history, setHistory] = useState<HistorySummary[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [historyDetailLoadingId, setHistoryDetailLoadingId] = useState<number | null>(null);
+  const [historyDeleteId, setHistoryDeleteId] = useState<number | null>(null);
+  const [activeHistoryId, setActiveHistoryId] = useState<number | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploaded, setUploaded] = useState<UploadedDocument | null>(null);
@@ -175,6 +211,18 @@ export default function Home() {
     }
   }, []);
 
+  const refreshHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    setHistoryError(null);
+    try {
+      setHistory(await listHistory());
+    } catch (e) {
+      setHistoryError(e instanceof Error ? e.message : "Could not load query history.");
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     let isActive = true;
 
@@ -196,6 +244,10 @@ export default function Home() {
       isActive = false;
     };
   }, []);
+
+  useEffect(() => {
+    void refreshHistory();
+  }, [refreshHistory]);
 
   async function upload(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -231,6 +283,43 @@ export default function Home() {
     }
   }
 
+  async function openHistoryItem(item: HistorySummary) {
+    setHistoryDetailLoadingId(item.id);
+    setHistoryError(null);
+    try {
+      const saved = await getHistoryItem(item.id);
+      setQuestion(saved.question);
+      setResult({ answer: saved.answer, grounded: saved.grounded, citations_ok: saved.citations_ok, sources: saved.sources });
+      setActiveHistoryId(saved.id);
+      setError(null);
+      setFullSource(null);
+      setSourceError(null);
+      setActiveCitation(null);
+      setCopyFeedback(null);
+      document.getElementById("ask")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) {
+      setHistoryError(e instanceof Error ? e.message : "Could not open this saved answer.");
+    } finally {
+      setHistoryDetailLoadingId(null);
+    }
+  }
+
+  async function removeHistoryItem(item: HistorySummary) {
+    const confirmed = window.confirm("Delete this saved question and answer from query history?");
+    if (!confirmed || historyDeleteId !== null) return;
+    setHistoryDeleteId(item.id);
+    setHistoryError(null);
+    try {
+      await deleteHistoryItem(item.id);
+      setHistory((current) => current.filter((entry) => entry.id !== item.id));
+      if (activeHistoryId === item.id) setActiveHistoryId(null);
+    } catch (e) {
+      setHistoryError(e instanceof Error ? e.message : "Could not delete this history item.");
+    } finally {
+      setHistoryDeleteId(null);
+    }
+  }
+
   async function inspectSource(source: Source) {
     if (source.kind !== "document" || source.chunk_id === null) return;
     setActiveCitation(source.n);
@@ -256,8 +345,10 @@ export default function Home() {
     setSourceError(null);
     setActiveCitation(null);
     setCopyFeedback(null);
+    setActiveHistoryId(null);
     try {
       setResult(await askAgent(question));
+      await refreshHistory();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
@@ -334,7 +425,7 @@ export default function Home() {
           <a className={styles.navActive} href="#overview"><span>◫</span> Overview</a>
           <a href="#ask"><span>⌕</span> Ask AI</a>
           <a href="#documents"><span>▤</span> Document Library</a>
-          <a href="#history" aria-disabled="true" title="Query history is not included in this release"><span>◷</span> Query History <small>Later</small></a>
+          <a href="#history"><span>◷</span> Query History</a>
         </nav>
         <p className={styles.navLabel}>SYSTEM</p>
         <div className={styles.systemStatus}><span className={styles.statusDot} /><div><strong>Workspace secured</strong><span>Authenticated session</span></div></div>
@@ -408,6 +499,20 @@ export default function Home() {
                   </section>}
                   </>}
                 </div>}
+              </section>
+
+              <section className={styles.panel} id="history">
+                <div className={styles.panelHeading}>
+                  <div><p className={styles.eyebrow}>SAVED RESEARCH</p><h2>Query history</h2><p>Reopen a previous answer with its original source references.</p></div>
+                  <div className={styles.historyHeadingActions}><span className={styles.panelTag}>LATEST 50</span><button className={styles.historyRefresh} type="button" onClick={() => void refreshHistory()} disabled={historyLoading}>{historyLoading ? "Loading…" : "Refresh"}</button></div>
+                </div>
+                <p className={styles.historyPrivacyNote}>Saved in this authenticated workspace. Anyone with workspace access can view its history.</p>
+                {historyError && <p className={styles.error} role="alert">{historyError}</p>}
+                {historyLoading ? <div className={styles.emptyState}>Loading saved questions…</div> : history.length === 0 ? <div className={styles.emptyState}><span className={styles.emptyIcon}>◷</span><strong>No saved questions yet</strong><p>Questions will appear here after the assistant returns an answer.</p></div> : <ul className={styles.historyList}>{history.map((item) => <li className={styles.historyItem} key={item.id}>
+                  <div className={styles.historyItemMain}><strong dir="auto">{item.question}</strong><span>{formatDate(item.created_at)} · {item.grounded ? "Grounded answer" : "Not grounded"}</span></div>
+                  <div className={styles.historyItemActions}><button className={styles.historyOpenButton} type="button" onClick={() => void openHistoryItem(item)} disabled={historyDetailLoadingId !== null || historyDeleteId !== null}>{historyDetailLoadingId === item.id ? "Opening…" : "Open answer →"}</button><button className={styles.historyDeleteButton} type="button" onClick={() => void removeHistoryItem(item)} disabled={historyDeleteId !== null || historyDetailLoadingId !== null} aria-label="Delete saved question" title="Delete saved question">{historyDeleteId === item.id ? "…" : "×"}</button></div>
+                </li>)}</ul>}
+                <p className={styles.historyFootnote}>Only the latest 50 entries are shown here. Older entries remain stored and can be retrieved through the history API using pagination.</p>
               </section>
 
               <section className={styles.panel} id="documents">
