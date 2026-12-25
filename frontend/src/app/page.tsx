@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./page.module.css";
 
 type Source = {
@@ -23,15 +23,14 @@ type AgentAnswer = {
 type UploadedDocument = {
   id: number;
   filename: string;
+  content_type: string | null;
   n_chunks: number;
+  created_at: string;
 };
 
 const ACCEPTED_EXTENSIONS = [".txt", ".md", ".pdf"];
-// Keep in sync with MAX_UPLOAD_BYTES on the backend, which is the real limit.
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
-// The backend sends a short, safe sentence in `detail` for the errors we expect.
-// Validation errors have a list there instead, so fall back to a generic message.
 async function errorMessage(response: Response, fallback: string) {
   const body = await response.json().catch(() => null);
   return typeof body?.detail === "string" ? body.detail : fallback;
@@ -43,26 +42,29 @@ async function askAgent(question: string): Promise<AgentAnswer> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question, top_k: 5 }),
   });
-  if (!response.ok) {
-    throw new Error(await errorMessage(response, "Request failed."));
-  }
+  if (!response.ok) throw new Error(await errorMessage(response, "Request failed."));
+  return response.json();
+}
+
+async function listDocuments(): Promise<UploadedDocument[]> {
+  const response = await fetch("/api/documents", { cache: "no-store" });
+  if (!response.ok) throw new Error(await errorMessage(response, "Could not load documents."));
   return response.json();
 }
 
 async function uploadDocument(file: File): Promise<UploadedDocument> {
   const form = new FormData();
-  form.append("file", file); // the browser adds the multipart Content-Type itself
-  const response = await fetch("/api/documents", {
-    method: "POST",
-    body: form,
-  });
-  if (!response.ok) {
-    throw new Error(await errorMessage(response, "Upload failed."));
-  }
+  form.append("file", file);
+  const response = await fetch("/api/documents", { method: "POST", body: form });
+  if (!response.ok) throw new Error(await errorMessage(response, "Upload failed."));
   return response.json();
 }
 
-// Quick checks so obvious mistakes fail at once. The backend checks again.
+async function deleteDocument(id: number): Promise<void> {
+  const response = await fetch(`/api/documents/${id}`, { method: "DELETE" });
+  if (!response.ok) throw new Error(await errorMessage(response, "Could not delete document."));
+}
+
 function checkFile(file: File): string | null {
   const name = file.name.toLowerCase();
   if (!ACCEPTED_EXTENSIONS.some((extension) => name.endsWith(extension))) {
@@ -73,12 +75,22 @@ function checkFile(file: File): string | null {
   return null;
 }
 
+function formatDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Date unavailable"
+    : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+}
+
 export default function Home() {
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<AgentAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
+  const [documents, setDocuments] = useState<UploadedDocument[]>([]);
+  const [documentsLoading, setDocumentsLoading] = useState(true);
+  const [documentsError, setDocumentsError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploaded, setUploaded] = useState<UploadedDocument | null>(null);
@@ -86,30 +98,57 @@ export default function Home() {
   const fileInput = useRef<HTMLInputElement>(null);
   const fileProblem = file ? checkFile(file) : null;
 
-  async function upload(event: React.SubmitEvent<HTMLFormElement>) {
+  const refreshDocuments = useCallback(async () => {
+    setDocumentsLoading(true);
+    setDocumentsError(null);
+    try {
+      setDocuments(await listDocuments());
+    } catch (e) {
+      setDocumentsError(e instanceof Error ? e.message : "Could not load documents.");
+    } finally {
+      setDocumentsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshDocuments();
+  }, [refreshDocuments]);
+
+  async function upload(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!file || uploading || fileProblem) return;
     setUploading(true);
     setUploadError(null);
     setUploaded(null);
     try {
-      setUploaded(await uploadDocument(file));
+      const saved = await uploadDocument(file);
+      setUploaded(saved);
       setFile(null);
       if (fileInput.current) fileInput.current.value = "";
+      await refreshDocuments();
     } catch (e) {
-      setUploadError(
-        e instanceof TypeError
-          ? "Could not reach the server."
-          : e instanceof Error
-            ? e.message
-            : "Upload failed.",
-      );
+      setUploadError(e instanceof TypeError ? "Could not reach the server." : e instanceof Error ? e.message : "Upload failed.");
     } finally {
       setUploading(false);
     }
   }
 
-  async function submit(event: React.SubmitEvent<HTMLFormElement>) {
+  async function removeDocument(document: UploadedDocument) {
+    const confirmed = window.confirm(`Delete “${document.filename}”? Its indexed passages will also be removed.`);
+    if (!confirmed || deletingId !== null) return;
+    setDeletingId(document.id);
+    setDocumentsError(null);
+    try {
+      await deleteDocument(document.id);
+      setDocuments((current) => current.filter((item) => item.id !== document.id));
+    } catch (e) {
+      setDocumentsError(e instanceof Error ? e.message : "Could not delete document.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!question.trim() || loading) return;
     setLoading(true);
@@ -125,116 +164,83 @@ export default function Home() {
   }
 
   return (
-    <main className={styles.main}>
-      <h1>Agentic RAG Assistant</h1>
-
-      <form className={styles.upload} onSubmit={upload}>
-        <h2>Add a document</h2>
-        <div className={styles.fileRow}>
-          <input
-            ref={fileInput}
-            type="file"
-            accept={ACCEPTED_EXTENSIONS.join(",")}
-            aria-label="Document to upload"
-            disabled={uploading}
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null);
-              setUploaded(null);
-              setUploadError(null);
-            }}
-          />
-          <button
-            className={styles.button}
-            disabled={!file || uploading || fileProblem !== null}
-          >
-            {uploading ? "Uploading…" : "Upload"}
-          </button>
+    <div className={styles.appShell}>
+      <aside className={styles.sidebar}>
+        <div className={styles.brand}>
+          <div className={styles.brandMark}>✳</div>
+          <div><strong>AGENTIC RAG</strong><span>DOCUMENT INTELLIGENCE</span></div>
         </div>
-        <p className={styles.hint}>
-          .txt, .md or .pdf, up to 10 MB. The first upload loads the embedding
-          model and can take a while.
-        </p>
-        {fileProblem && (
-          <p className={styles.error} role="alert">
-            {fileProblem}
-          </p>
-        )}
-        {uploadError && (
-          <p className={styles.error} role="alert">
-            {uploadError}
-          </p>
-        )}
-        {uploaded && (
-          <p className={styles.success} role="status">
-            Uploaded {uploaded.filename} ({uploaded.n_chunks} chunks). You can
-            ask about it now.
-          </p>
-        )}
-      </form>
-      <form className={styles.form} onSubmit={submit}>
-        <textarea
-          className={styles.input}
-          dir="auto"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ask about your documents…"
-          maxLength={2000}
-          aria-label="Question"
-        />
-        <button
-          className={styles.button}
-          disabled={loading || !question.trim()}
-        >
-          {loading ? "Thinking…" : "Ask"}
-        </button>
-      </form>
+        <div className={styles.workspaceBadge}><span className={styles.avatar}>AI</span><div><strong>Research workspace</strong><span>Private knowledge base</span></div></div>
+        <p className={styles.navLabel}>WORKSPACE</p>
+        <nav className={styles.navigation} aria-label="Workspace navigation">
+          <a className={styles.navActive} href="#ask"><span>⌕</span> Ask AI</a>
+          <a href="#documents"><span>▤</span> Document Library</a>
+          <a href="#history" aria-disabled="true" title="Query history is not included in this release"><span>◷</span> Query History <small>Later</small></a>
+        </nav>
+        <p className={styles.navLabel}>SYSTEM</p>
+        <div className={styles.systemStatus}><span className={styles.statusDot} /><div><strong>Workspace secured</strong><span>Authenticated session</span></div></div>
+        <div className={styles.sidebarFooter}><span className={styles.avatar}>U</span><div><strong>Workspace user</strong><span>Private access</span></div></div>
+      </aside>
 
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
-
-      {result && (
-        <>
-          {/* Plain text on purpose: the answer is model output, so it is never parsed as
-              markdown or HTML. React escapes it. */}
-          <div className={styles.answer} dir="auto">
-            {result.answer}
+      <main className={styles.main}>
+        <header className={styles.topbar}><div className={styles.breadcrumb}>WORKSPACE <span>›</span> <strong>Ask AI</strong></div><div className={styles.topStatus}><span className={styles.statusDot} /> AUTHENTICATED</div></header>
+        <div className={styles.content}>
+          <div className={styles.pageHeading}>
+            <div><p className={styles.eyebrow}>DOCUMENT INTELLIGENCE / WORKSPACE</p><h1>Ask your knowledge base</h1><p className={styles.subtitle}>Get answers grounded in your documents, with sources you can inspect.</p></div>
+            <button className={styles.secondaryButton} onClick={() => void refreshDocuments()} disabled={documentsLoading}>↻ <span>{documentsLoading ? "Refreshing…" : "Refresh data"}</span></button>
           </div>
-          {result.grounded && result.citations_ok === false && (
-            <p className={styles.warning}>
-              Some citations in this answer do not match a source. Check the
-              sources below.
-            </p>
-          )}
-          {result.sources.length > 0 && (
-            <>
-              <h2>
-                {result.grounded ? "Sources" : "Passages searched (none used)"}
-              </h2>
-              <ul className={styles.sources}>
-                {result.sources.map((s) => (
-                  <li
-                    key={s.n}
-                    className={`${styles.source} ${s.cited ? styles.cited : ""}`}
-                  >
-                    <strong>
-                      [{s.n}] {s.title}
-                      {s.page !== null && `, page ${s.page}`}
-                    </strong>
-                    {s.cited && " (cited)"}
-                    {s.kind === "web" && " (web page)"}
-                    <p className={styles.snippet} dir="auto">
-                      {s.snippet}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </>
-      )}
-    </main>
+
+          <section className={styles.metrics} aria-label="Workspace summary">
+            <article className={styles.metricCard}><span className={styles.metricIcon}>▤</span><p>Indexed documents</p><strong>{documentsLoading ? "—" : documents.length}</strong><span>Available to the assistant</span></article>
+            <article className={styles.metricCard}><span className={styles.metricIcon}>⌗</span><p>Indexed passages</p><strong>{documentsLoading ? "—" : documents.reduce((sum, item) => sum + item.n_chunks, 0)}</strong><span>Across your document library</span></article>
+            <article className={styles.metricCard}><span className={styles.metricIcon}>◈</span><p>Supported formats</p><strong>3</strong><span>PDF · TXT · Markdown</span></article>
+          </section>
+
+          <div className={styles.workspaceGrid}>
+            <div className={styles.primaryColumn}>
+              <section className={styles.panel} id="ask">
+                <div className={styles.panelHeading}><div><p className={styles.eyebrow}>AI ASSISTANT</p><h2>Ask a question</h2><p>Answers are generated using the documents currently indexed in your workspace.</p></div><span className={styles.panelTag}>RAG ENABLED</span></div>
+                <form className={styles.questionForm} onSubmit={submit}>
+                  <label htmlFor="question">Your question</label>
+                  <textarea id="question" className={styles.input} dir="auto" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask something about your uploaded documents…" maxLength={2000} />
+                  <div className={styles.formFooter}><span>Up to 2,000 characters</span><button className={styles.primaryButton} disabled={loading || !question.trim()}>{loading ? "Thinking…" : "Ask AI  →"}</button></div>
+                </form>
+                {error && <p className={styles.error} role="alert">{error}</p>}
+                {loading && <div className={styles.loadingState} role="status"><span className={styles.spinner} /> Searching documents and preparing an answer…</div>}
+                {result && <div className={styles.answerBlock}>
+                  <div className={styles.answerTitle}><h3>Answer</h3><span className={result.grounded ? styles.grounded : styles.ungrounded}>{result.grounded ? "DOCUMENT-GROUNDED" : "NOT GROUNDED"}</span></div>
+                  <div className={styles.answer} dir="auto">{result.answer}</div>
+                  {result.grounded && result.citations_ok === false && <p className={styles.warning}>Some citations do not match the returned sources. Review them before relying on this answer.</p>}
+                  {result.sources.length > 0 && <><h3 className={styles.sourcesHeading}>{result.grounded ? "Retrieved sources" : "Passages searched (none used)"}</h3><ul className={styles.sources}>{result.sources.map((source) => <li key={source.n} className={`${styles.source} ${source.cited ? styles.cited : ""}`}><strong>[{source.n}] {source.title}{source.page !== null && ` · page ${source.page}`}</strong><span className={styles.sourceMeta}>{source.cited ? "CITED" : "RETRIEVED"}{source.kind === "web" ? " · WEB" : " · DOCUMENT"}</span><p>{source.snippet}</p></li>)}</ul></>}
+                </div>}
+              </section>
+
+              <section className={styles.panel} id="documents">
+                <div className={styles.panelHeading}><div><p className={styles.eyebrow}>KNOWLEDGE BASE</p><h2>Document library</h2><p>Manage the files available to your AI assistant.</p></div><span className={styles.panelTag}>{documents.length} FILES</span></div>
+                {documentsError && <p className={styles.error} role="alert">{documentsError}</p>}
+                {documentsLoading ? <div className={styles.emptyState}>Loading your document library…</div> : documents.length === 0 ? <div className={styles.emptyState}><span className={styles.emptyIcon}>▤</span><strong>No documents yet</strong><p>Upload a PDF, TXT or Markdown file to give your assistant a knowledge base.</p></div> : <div className={styles.documentList}>{documents.map((document) => <article className={styles.documentRow} key={document.id}><div className={styles.fileIcon}>{document.filename.toLowerCase().endsWith(".pdf") ? "PDF" : document.filename.toLowerCase().endsWith(".md") ? "MD" : "TXT"}</div><div className={styles.documentInfo}><strong title={document.filename}>{document.filename}</strong><span>{document.n_chunks} indexed passages · Added {formatDate(document.created_at)}</span></div><span className={styles.indexedStatus}><span className={styles.statusDot} /> INDEXED</span><button className={styles.deleteButton} onClick={() => void removeDocument(document)} disabled={deletingId !== null} aria-label={`Delete ${document.filename}`} title="Delete document">{deletingId === document.id ? "…" : "×"}</button></article>)}</div>}
+              </section>
+            </div>
+
+            <aside className={styles.sideColumn}>
+              <section className={styles.panel}>
+                <div className={styles.panelHeading}><div><p className={styles.eyebrow}>INGESTION</p><h2>Add documents</h2></div><span className={styles.uploadIcon}>↑</span></div>
+                <form className={styles.uploadForm} onSubmit={upload}>
+                  <label className={styles.dropZone} htmlFor="document-file"><span className={styles.uploadGlyph}>↑</span><strong>{file ? file.name : "Choose a document"}</strong><span>Browse files from your device</span><input ref={fileInput} id="document-file" type="file" accept={ACCEPTED_EXTENSIONS.join(",")} disabled={uploading} onChange={(e) => { setFile(e.target.files?.[0] ?? null); setUploaded(null); setUploadError(null); }} /></label>
+                  <p className={styles.hint}>PDF, TXT or MD · Maximum file size 10 MB</p>
+                  {fileProblem && <p className={styles.error} role="alert">{fileProblem}</p>}
+                  {uploadError && <p className={styles.error} role="alert">{uploadError}</p>}
+                  {uploaded && <p className={styles.success} role="status">Uploaded {uploaded.filename} · {uploaded.n_chunks} passages indexed.</p>}
+                  <button className={styles.primaryButtonFull} disabled={!file || uploading || fileProblem !== null}>{uploading ? "Uploading and indexing…" : "Upload document"}</button>
+                </form>
+                <div className={styles.uploadNote}><span>ⓘ</span><p>The first upload may take longer while the embedding model loads. Indexing completes before the document appears in your library.</p></div>
+              </section>
+              <section className={styles.panel}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>HOW IT WORKS</p><h2>Transparent retrieval</h2></div></div><ol className={styles.steps}><li><span>01</span><div><strong>Upload</strong><p>Your document is parsed and divided into passages.</p></div></li><li><span>02</span><div><strong>Retrieve</strong><p>Relevant passages are found for each question.</p></div></li><li><span>03</span><div><strong>Inspect</strong><p>Review the cited sources behind the answer.</p></div></li></ol></section>
+            </aside>
+          </div>
+          <footer className={styles.footer}>AGENTIC RAG ASSISTANT <span>·</span> Answers should always be checked against their cited sources.</footer>
+        </div>
+      </main>
+    </div>
   );
 }
