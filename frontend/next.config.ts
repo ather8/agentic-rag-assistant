@@ -7,10 +7,13 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   experimental: {
     proxyTimeout: 90_000, // the model can be slow; the default is 30 s
+    // src/proxy.ts buffers request bodies and silently cuts them at 10 MB by default.
+    // A 10 MB file plus its multipart wrapping is slightly larger than that.
+    proxyClientMaxBodySize: "11mb",
   },
   async rewrites() {
     // Only what the page needs is exposed; deleting documents stays unreachable from here.
-    // There is no authentication yet, so run this on your own machine only.
+    // src/proxy.ts asks for a password and adds the API key.
     // Rewrites ignore the HTTP method, so GET /api/documents (the list) is reachable too.
     return [
       { source: "/api/agent/ask", destination: `${backend}/agent/ask` },
