@@ -84,6 +84,10 @@ def test_parse_citations_accepts_any_dash_character():
     assert parse_citations("see [1\u20113] and [4\u20135]", 5) == [1, 2, 3, 4, 5]
 
 
+def test_parse_citations_accepts_lenticular_brackets():
+    assert parse_citations("A \u30101\u3011\u30103\u3011 and B \u30104, 5\u3011", 5) == [1, 3, 4, 5]
+
+
 def test_parse_citations_ignores_absurd_ranges():
     assert cited_numbers("[1-99999]") == set()
 

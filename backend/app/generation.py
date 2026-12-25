@@ -51,7 +51,8 @@ def build_prompt(question: str, passages: "list[RetrievedChunk]") -> str:
 
 # [2], [1, 3], [1-3]: digits, commas (also the Arabic comma) and any dash character.
 # Models often use a non-breaking hyphen or an en dash inside ranges.
-_CITATION_GROUP = re.compile(r"\[([\d\s,\u060c\-\u2010-\u2015\u2212]+)\]")
+# Some models write the lenticular brackets 【n】 (U+3010, U+3011) instead of [n]
+_CITATION_GROUP = re.compile(r"[\[\u3010]([\d\s,\u060c\-\u2010-\u2015\u2212]+)[\]\u3011]")
 _DASH = re.compile(r"[\-\u2010-\u2015\u2212]")
 _MAX_RANGE = 20  # ignore absurd ranges such as [1-99999]
 
