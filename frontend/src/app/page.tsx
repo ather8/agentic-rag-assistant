@@ -256,7 +256,7 @@ export default function Home() {
       <aside className={styles.sidebar}>
         <div className={styles.brand}>
           <div className={styles.brandMark}>✳</div>
-          <div><strong>AGENTIC RAG</strong><span>DOCUMENT INTELLIGENCE</span></div>
+          <div><strong>KNOWLEDGE STUDIO</strong><span>YOUR PRIVATE LIBRARY</span></div>
         </div>
         <div className={styles.workspaceBadge}><span className={styles.avatar}>AI</span><div><strong>Research workspace</strong><span>Private knowledge base</span></div></div>
         <p className={styles.navLabel}>WORKSPACE</p>
@@ -332,7 +332,7 @@ export default function Home() {
               <section className={styles.panel}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>HOW IT WORKS</p><h2>Transparent retrieval</h2></div></div><ol className={styles.steps}><li><span>01</span><div><strong>Upload</strong><p>Your document is parsed and divided into passages.</p></div></li><li><span>02</span><div><strong>Retrieve</strong><p>Relevant passages are found for each question.</p></div></li><li><span>03</span><div><strong>Inspect</strong><p>Review the cited sources behind the answer.</p></div></li></ol></section>
             </aside>
           </div>
-          <footer className={styles.footer}>AGENTIC RAG ASSISTANT <span>·</span> Answers should always be checked against their cited sources.</footer>
+          <footer className={styles.footer}>KNOWLEDGE STUDIO <span>·</span> Answers should always be checked against their cited sources.</footer>
         </div>
       </main>
     </div>
