@@ -146,6 +146,25 @@ function formatDate(value: string) {
     : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
 }
 
+// Keep these rules in step with cited_numbers() in backend/app/generation.py.
+const CITATION_GROUP = /([\[\u3010][\d\u0660-\u0669\u06f0-\u06f9\s,\u060c\-\u2010-\u2015\u2212]+[\]\u3011])/g;
+const MAX_RANGE = 20;
+
+// "1-3" -> [1, 2, 3]. Returns [] for anything the backend would not count.
+function citationNumbers(part: string): number[] {
+  const bounds = part
+    .split(/[\-\u2010-\u2015\u2212]/)
+    .map((value) => value.trim())
+    .filter((value) => /^[\d\u0660-\u0669\u06f0-\u06f9]+$/.test(value))
+    // The low four bits of an Arabic-Indic digit are its value.
+    .map((value) => Number(value.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) & 0xf))));
+  if (bounds.length === 1) return bounds;
+  if (bounds.length !== 2) return [];
+  const [start, end] = bounds;
+  if (end < start || end - start >= MAX_RANGE) return [];
+  return Array.from({ length: end - start + 1 }, (_, offset) => start + offset);
+}
+
 export default function Home() {
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<AgentAnswer | null>(null);
@@ -429,36 +448,43 @@ export default function Home() {
     }
   }
 
+  function renderCitation(number: number, key: string) {
+    const label = `[${number}]`;
+    const source = result?.sources.find((item) => item.n === number);
+    if (!source) return <span key={key}>{label}</span>;
+    if (source.kind === "web") {
+      let safeUrl: string | null = null;
+      try {
+        const parsed = new URL(source.title);
+        if (parsed.protocol === "https:" || parsed.protocol === "http:") safeUrl = parsed.href;
+      } catch { /* Keep malformed or non-web source labels non-clickable. */ }
+      return safeUrl ? (
+        <a key={key} className={`${styles.citation} ${activeCitation === number ? styles.activeCitation : ""}`}
+          href={safeUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open web source ${number}`}>
+          {label} ↗
+        </a>
+      ) : <span key={key}>{label}</span>;
+    }
+    return (
+      <button key={key} type="button"
+        className={`${styles.citation} ${activeCitation === number ? styles.activeCitation : ""}`}
+        onClick={() => void inspectSource(source)} disabled={sourceLoadingId !== null}
+        aria-label={`Inspect document source ${number}`} aria-pressed={activeCitation === number}>
+        {label}
+      </button>
+    );
+  }
+
   function renderAnswer(answer: string) {
     // Citation numbers are resolved by the backend-provided `n`, never by array position.
-    const parts = answer.split(/(\[\d+\])/g);
-    return parts.map((part, index) => {
-      const match = /^\[(\d+)\]$/.exec(part);
-      if (!match) return <span key={`text-${index}`}>{part}</span>;
-      const number = Number(match[1]);
-      const source = result?.sources.find((item) => item.n === number);
-      if (!source) return <span key={`unknown-${index}`}>{part}</span>;
-      if (source.kind === "web") {
-        let safeUrl: string | null = null;
-        try {
-          const parsed = new URL(source.title);
-          if (parsed.protocol === "https:" || parsed.protocol === "http:") safeUrl = parsed.href;
-        } catch { /* Keep malformed or non-web source labels non-clickable. */ }
-        return safeUrl ? (
-          <a key={`citation-${index}`} className={`${styles.citation} ${activeCitation === number ? styles.activeCitation : ""}`}
-            href={safeUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open web source ${number}`}>
-            {part} ↗
-          </a>
-        ) : <span key={`unknown-${index}`}>{part}</span>;
-      }
-      return (
-        <button key={`citation-${index}`} type="button"
-          className={`${styles.citation} ${activeCitation === number ? styles.activeCitation : ""}`}
-          onClick={() => void inspectSource(source)} disabled={sourceLoadingId !== null}
-          aria-label={`Inspect document source ${number}`} aria-pressed={activeCitation === number}>
-          {part}
-        </button>
-      );
+    // With a capturing group, split() puts the bracketed groups at the odd indexes.
+    return answer.split(CITATION_GROUP).map((part, index) => {
+      const text = <span key={`text-${index}`}>{part}</span>;
+      if (index % 2 === 0) return text;
+      const numbers = [...new Set(part.slice(1, -1).split(/[,\u060c]/).flatMap(citationNumbers))];
+      // A bracket that points to no returned source stays exactly as the model wrote it.
+      if (!numbers.some((number) => result?.sources.some((item) => item.n === number))) return text;
+      return numbers.flatMap((number, position) => [position ? " " : "", renderCitation(number, `citation-${index}-${number}`)]);
     });
   }
 
