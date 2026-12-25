@@ -1,0 +1,9 @@
+Done: 64 of 64
+Answerable:
+  correct: 25/51
+  refused: 0/51
+  right_source: 45/51
+  citations_ok: 51/51
+Unanswerable (correct = refused):
+  correct: 0/13
+Check by hand: q01, q02, q05, q06, q08, q10, q12, q13, q14, q15, q17, q20, q22, q23, q24, q25, q29, q30, q32, q33, q34, q35, q36, q40, q41, q44, q46, q48, q50, q54, q55, q56, q57, q58, q59, q60, q61, q62, q63

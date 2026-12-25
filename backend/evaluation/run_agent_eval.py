@@ -39,7 +39,8 @@ def score(q: Question, record: dict) -> dict:
     refused = is_refusal(answer)
     if not q.answerable:
         return {"correct": refused}
-    numbers = cited_numbers(answer)
+    # Quoted document text can contain its own [n], so a record may state its citations
+    numbers = set(record["cited"]) if "cited" in record else cited_numbers(answer)
     cited = [sources[n - 1] for n in sorted(numbers) if 1 <= n <= len(sources)]
     text = normalise(answer)
     facts = all(any(normalise(o) in text for o in group) for group in q.must_contain)
