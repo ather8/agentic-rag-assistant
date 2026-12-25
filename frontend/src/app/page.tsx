@@ -129,8 +129,26 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    void refreshDocuments();
-  }, [refreshDocuments]);
+    let isActive = true;
+
+    async function loadInitialDocuments() {
+      try {
+        const loadedDocuments = await listDocuments();
+        if (isActive) setDocuments(loadedDocuments);
+      } catch (e) {
+        if (isActive) {
+          setDocumentsError(e instanceof Error ? e.message : "Could not load documents.");
+        }
+      } finally {
+        if (isActive) setDocumentsLoading(false);
+      }
+    }
+
+    void loadInitialDocuments();
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   async function upload(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
