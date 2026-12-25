@@ -96,3 +96,44 @@ def test_history_can_be_deleted(client):  # noqa: F811
 def test_history_list_validates_pagination(client):  # noqa: F811
     assert client.get("/history?limit=0").status_code == 422
     assert client.get("/history?offset=-1").status_code == 422
+
+
+def test_history_search_matches_question_and_answer(client):  # noqa: F811
+    from app.models import QueryHistory
+    from app.db import SessionLocal
+
+    with SessionLocal() as session:
+        session.add_all([
+            QueryHistory(question="Where is the Eiffel Tower?", answer="It is in Paris.", grounded=True, citations_ok=True, sources=[]),
+            QueryHistory(question="Explain vector search", answer="Embeddings represent semantic meaning.", grounded=True, citations_ok=True, sources=[]),
+            QueryHistory(question="What is RAG?", answer="Retrieval augmented generation combines retrieval and generation.", grounded=True, citations_ok=True, sources=[]),
+        ])
+        session.commit()
+
+    question_match = client.get("/history?q=Eiffel")
+    assert question_match.status_code == 200
+    assert [item["question"] for item in question_match.json()] == ["Where is the Eiffel Tower?"]
+
+    answer_match = client.get("/history?q=semantic+meaning")
+    assert answer_match.status_code == 200
+    assert [item["question"] for item in answer_match.json()] == ["Explain vector search"]
+
+    assert client.get("/history?q=%20%20").status_code == 200
+    assert client.get("/history?q=" + "x" * 201).status_code == 422
+
+
+def test_history_search_paginates_filtered_results(client):  # noqa: F811
+    from app.models import QueryHistory
+    from app.db import SessionLocal
+
+    with SessionLocal() as session:
+        session.add_all([
+            QueryHistory(question=f"Project note {index}", answer="Shared searchable phrase", grounded=True, citations_ok=True, sources=[])
+            for index in range(3)
+        ])
+        session.commit()
+
+    first = client.get("/history?q=searchable&limit=2&offset=0")
+    second = client.get("/history?q=searchable&limit=2&offset=2")
+    assert len(first.json()) == 2
+    assert len(second.json()) == 1

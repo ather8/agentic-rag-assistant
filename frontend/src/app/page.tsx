@@ -93,8 +93,10 @@ async function deleteDocument(id: number): Promise<void> {
   if (!response.ok) throw new Error(await errorMessage(response, "Could not delete document."));
 }
 
-async function listHistory(): Promise<HistorySummary[]> {
-  const response = await fetch("/api/history?limit=50", { cache: "no-store" });
+async function listHistory(search: string, offset: number): Promise<HistorySummary[]> {
+  const params = new URLSearchParams({ limit: "20", offset: String(offset) });
+  if (search.trim()) params.set("q", search.trim());
+  const response = await fetch(`/api/history?${params.toString()}`, { cache: "no-store" });
   if (!response.ok) throw new Error(await errorMessage(response, "Could not load query history."));
   return response.json();
 }
@@ -138,6 +140,10 @@ export default function Home() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [history, setHistory] = useState<HistorySummary[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyAppliedSearch, setHistoryAppliedSearch] = useState("");
+  const [historyOffset, setHistoryOffset] = useState(0);
+  const [historyHasMore, setHistoryHasMore] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [historyDetailLoadingId, setHistoryDetailLoadingId] = useState<number | null>(null);
   const [historyDeleteId, setHistoryDeleteId] = useState<number | null>(null);
@@ -211,17 +217,20 @@ export default function Home() {
     }
   }, []);
 
-  const refreshHistory = useCallback(async () => {
+  const refreshHistory = useCallback(async (offset = 0) => {
     setHistoryLoading(true);
     setHistoryError(null);
     try {
-      setHistory(await listHistory());
+      const items = await listHistory(historyAppliedSearch, offset);
+      setHistory(items);
+      setHistoryOffset(offset);
+      setHistoryHasMore(items.length === 20);
     } catch (e) {
       setHistoryError(e instanceof Error ? e.message : "Could not load query history.");
     } finally {
       setHistoryLoading(false);
     }
-  }, []);
+  }, [historyAppliedSearch]);
 
   useEffect(() => {
     let isActive = true;
@@ -311,8 +320,8 @@ export default function Home() {
     setHistoryError(null);
     try {
       await deleteHistoryItem(item.id);
-      setHistory((current) => current.filter((entry) => entry.id !== item.id));
       if (activeHistoryId === item.id) setActiveHistoryId(null);
+      await refreshHistory(history.length === 1 && historyOffset >= 20 ? historyOffset - 20 : historyOffset);
     } catch (e) {
       setHistoryError(e instanceof Error ? e.message : "Could not delete this history item.");
     } finally {
@@ -348,7 +357,7 @@ export default function Home() {
     setActiveHistoryId(null);
     try {
       setResult(await askAgent(question));
-      await refreshHistory();
+      await refreshHistory(0);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
@@ -504,15 +513,23 @@ export default function Home() {
               <section className={styles.panel} id="history">
                 <div className={styles.panelHeading}>
                   <div><p className={styles.eyebrow}>SAVED RESEARCH</p><h2>Query history</h2><p>Reopen a previous answer with its original source references.</p></div>
-                  <div className={styles.historyHeadingActions}><span className={styles.panelTag}>LATEST 50</span><button className={styles.historyRefresh} type="button" onClick={() => void refreshHistory()} disabled={historyLoading}>{historyLoading ? "Loading…" : "Refresh"}</button></div>
+                  <div className={styles.historyHeadingActions}><span className={styles.panelTag}>20 PER PAGE</span><button className={styles.historyRefresh} type="button" onClick={() => void refreshHistory()} disabled={historyLoading}>{historyLoading ? "Loading…" : "Refresh"}</button></div>
                 </div>
                 <p className={styles.historyPrivacyNote}>Saved in this authenticated workspace. Anyone with workspace access can view its history.</p>
+                <form className={styles.historySearchForm} onSubmit={(event) => { event.preventDefault(); setHistoryOffset(0); setHistoryAppliedSearch(historySearch.trim()); }}>
+                  <label className={styles.historySearchLabel} htmlFor="history-search">Search saved questions and answers</label>
+                  <div className={styles.historySearchControls}><input id="history-search" className={styles.historySearchInput} type="search" value={historySearch} onChange={(event) => setHistorySearch(event.target.value)} placeholder="Find a phrase or topic…" maxLength={200} /><button className={styles.historySearchButton} type="submit" disabled={historyLoading}>Search</button>{(historySearch || historyAppliedSearch) && <button className={styles.historyClearButton} type="button" onClick={() => { setHistorySearch(""); setHistoryOffset(0); setHistoryAppliedSearch(""); }} disabled={historyLoading}>Clear</button>}</div>
+                </form>
                 {historyError && <p className={styles.error} role="alert">{historyError}</p>}
-                {historyLoading ? <div className={styles.emptyState}>Loading saved questions…</div> : history.length === 0 ? <div className={styles.emptyState}><span className={styles.emptyIcon}>◷</span><strong>No saved questions yet</strong><p>Questions will appear here after the assistant returns an answer.</p></div> : <ul className={styles.historyList}>{history.map((item) => <li className={styles.historyItem} key={item.id}>
+                {historyLoading ? <div className={styles.emptyState}>Loading saved questions…</div> : history.length === 0 ? <div className={styles.emptyState}><span className={styles.emptyIcon}>◷</span><strong>{historyAppliedSearch ? "No matching history" : "No saved questions yet"}</strong><p>{historyAppliedSearch ? "Try another phrase or clear the search." : "Questions will appear here after the assistant returns an answer."}</p></div> : <ul className={styles.historyList}>{history.map((item) => <li className={styles.historyItem} key={item.id}>
                   <div className={styles.historyItemMain}><strong dir="auto">{item.question}</strong><span>{formatDate(item.created_at)} · {item.grounded ? "Grounded answer" : "Not grounded"}</span></div>
                   <div className={styles.historyItemActions}><button className={styles.historyOpenButton} type="button" onClick={() => void openHistoryItem(item)} disabled={historyDetailLoadingId !== null || historyDeleteId !== null}>{historyDetailLoadingId === item.id ? "Opening…" : "Open answer →"}</button><button className={styles.historyDeleteButton} type="button" onClick={() => void removeHistoryItem(item)} disabled={historyDeleteId !== null || historyDetailLoadingId !== null} aria-label="Delete saved question" title="Delete saved question">{historyDeleteId === item.id ? "…" : "×"}</button></div>
                 </li>)}</ul>}
-                <p className={styles.historyFootnote}>Only the latest 50 entries are shown here. Older entries remain stored and can be retrieved through the history API using pagination.</p>
+                <div className={styles.historyPagination}>
+                  <span>{history.length ? `Showing ${historyOffset + 1}–${historyOffset + history.length}` : "No results"}{historyHasMore ? "+" : ""}</span>
+                  <div><button className={styles.historyPageButton} type="button" onClick={() => void refreshHistory(Math.max(0, historyOffset - 20))} disabled={historyLoading || historyOffset === 0}>← Previous</button><button className={styles.historyPageButton} type="button" onClick={() => void refreshHistory(historyOffset + 20)} disabled={historyLoading || !historyHasMore}>Next →</button></div>
+                </div>
+                <p className={styles.historyFootnote}>Search checks both saved questions and answer text. Results are newest first; pagination loads older matching entries from the database.</p>
               </section>
 
               <section className={styles.panel} id="documents">

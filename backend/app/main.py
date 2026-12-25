@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.agent import ModelError, WebPassage, build_agent
@@ -277,16 +277,26 @@ def agent_ask(
 
 @app.get("/history", response_model=list[QueryHistorySummaryOut])
 def list_query_history(
-    session: SessionDep, limit: int = 50, offset: int = 0
+    session: SessionDep, limit: int = 20, offset: int = 0, q: str | None = None
 ) -> list[QueryHistory]:
     if not 1 <= limit <= 100:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "limit must be between 1 and 100.")
     if offset < 0:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "offset must not be negative.")
+
+    statement = select(QueryHistory)
+    search_term = (q or "").strip()
+    if len(search_term) > 200:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "q must be 200 characters or fewer.")
+    if search_term:
+        pattern = f"%{search_term}%"
+        statement = statement.where(
+            or_(QueryHistory.question.ilike(pattern), QueryHistory.answer.ilike(pattern))
+        )
+
     return list(
         session.scalars(
-            select(QueryHistory)
-            .order_by(QueryHistory.created_at.desc(), QueryHistory.id.desc())
+            statement.order_by(QueryHistory.created_at.desc(), QueryHistory.id.desc())
             .offset(offset)
             .limit(limit)
         )
