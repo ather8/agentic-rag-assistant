@@ -140,4 +140,4 @@ backend tests against a pgvector Postgres container and lints and builds the fro
 - Scanned PDFs are not supported (no OCR). Arabic text extraction from PDFs can come out garbled.
 - The Gemini integration has not been verified against the live API.
 - Uploads are buffered by the server before the size check runs; use a proxy limit in production.
-- The web page has no upload, history or streaming yet.
+- The web page has no history or streaming yet.
