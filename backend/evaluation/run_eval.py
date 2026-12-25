@@ -1,18 +1,16 @@
 """Run the retrieval evaluation against the documents already in your database.
 
 From the backend folder:  python -m evaluation.run_eval
-Upload evaluation/docs/rag_guide.pdf first (POST /documents).
+The database must hold exactly the six documents in evaluation/docs (see corpus.py).
 """
 
 import sys
 from pathlib import Path
 
-from sqlalchemy import select
-
 from app.db import SessionLocal
 from app.embeddings import get_embedder
 from app.evaluation import evaluate, load_questions, summarise
-from app.models import Document
+from evaluation.corpus import corpus_ready
 
 TOP_K = 5
 
@@ -24,10 +22,7 @@ def fmt(value: float | None) -> str:
 def main() -> int:
     questions = load_questions(Path(__file__).parent / "questions.jsonl")
     with SessionLocal() as session:
-        have = set(session.scalars(select(Document.filename)))
-        missing = sorted({q.file for q in questions if q.file} - have)
-        if missing:
-            print(f"Upload these documents first (POST /documents): {', '.join(missing)}")
+        if not corpus_ready(session):
             return 1
         results = evaluate(session, get_embedder(), questions, TOP_K)
 

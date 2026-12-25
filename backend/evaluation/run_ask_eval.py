@@ -8,14 +8,12 @@ import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from sqlalchemy import select
-
 from app.db import SessionLocal
 from app.embeddings import get_embedder
 from app.evaluation import Question, load_questions
 from app.generation import ExtractiveGenerator
-from app.models import Document
 from app.retrieval import RetrievedChunk, retrieve
+from evaluation.corpus import corpus_ready
 from evaluation.run_agent_eval import TOP_K, report
 
 HERE = Path(__file__).parent
@@ -40,10 +38,7 @@ def to_record(q: Question, passages: list[RetrievedChunk]) -> dict:
 def main() -> int:
     questions = load_questions(HERE / "questions.jsonl")
     with SessionLocal() as session:
-        have = set(session.scalars(select(Document.filename)))
-        missing = sorted({q.file for q in questions if q.file} - have)
-        if missing:
-            print(f"Upload these documents first: {', '.join(missing)}")
+        if not corpus_ready(session):
             return 1
         embedder = get_embedder()
         records = {

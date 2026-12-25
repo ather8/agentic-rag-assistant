@@ -1,6 +1,11 @@
 """Run the agent over the question set. Results are cached, so re-running resumes.
 
 From the backend folder:  python -m evaluation.run_agent_eval --limit 6
+The database must hold exactly the six documents in evaluation/docs (see corpus.py).
+
+The cache file in results/ is named after the model only. A saved answer is reused even
+after the prompt, chunking or retrieval changes. For fresh answers, rename that file
+first; do not delete it, because the published figures come from it.
 """
 
 import argparse
@@ -11,7 +16,6 @@ import unicodedata
 from pathlib import Path
 
 from langchain_core.messages import HumanMessage
-from sqlalchemy import select
 
 from app.agent import ModelError, build_agent
 from app.config import settings
@@ -20,8 +24,8 @@ from app.embeddings import get_embedder
 from app.evaluation import Question, load_questions
 from app.generation import cited_numbers, is_refusal
 from app.llm import build_chat_model
-from app.models import Document
 from app.retrieval import retrieve
+from evaluation.corpus import corpus_ready
 
 HERE = Path(__file__).parent
 TOP_K = 5
@@ -117,10 +121,7 @@ def main() -> int:
         yes, no = yes[2:], no[1:]
 
     with SessionLocal() as session:
-        have = set(session.scalars(select(Document.filename)))
-        missing = sorted({q.file for q in questions if q.file} - have)
-        if missing:
-            print(f"Upload these documents first: {', '.join(missing)}")
+        if not corpus_ready(session):
             return 1
         embedder = get_embedder()
         failures = 0
