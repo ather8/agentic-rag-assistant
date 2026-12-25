@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agent import ModelError, WebPassage, build_agent
-from app.auth import require_api_key
+from app.auth import RequireApiKey
 from app.config import settings
 from app.db import SessionLocal, init_db
 from app.embeddings import Embedder, get_embedder
@@ -50,11 +50,8 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(
-    title="Agentic RAG Assistant",
-    lifespan=lifespan,
-    dependencies=[Depends(require_api_key)],
-)
+app = FastAPI(title="Agentic RAG Assistant", lifespan=lifespan)
+app.add_middleware(RequireApiKey)
 
 
 def get_session() -> Iterator[Session]:
