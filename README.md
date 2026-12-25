@@ -6,7 +6,7 @@ Upload documents (`.txt`, `.md`, `.pdf`), ask questions, and get answers with nu
 citations that point back to the exact passage and page. English and Arabic questions are
 supported, including an Arabic question about an English document.
 
-**Status:** Backend, tool-using agent, MCP server and a basic web page work locally, behind a
+**Status:** Backend, tool-using agent, MCP server and web page work locally, behind a
 shared API key and a page password. Answers have been [evaluated](#evaluation). Deployment is
 still to come.
 
@@ -85,10 +85,11 @@ npm run dev
 ```
 
 Open http://127.0.0.1:3000 and sign in with any user name and your `APP_PASSWORD`. The page lets you upload a document (`.txt`, `.md` or `.pdf`, up
-to 10 MB) and ask questions about it. Next.js forwards two routes to the backend
-(`BACKEND_URL`, default `http://127.0.0.1:8000`): `/api/agent/ask` for questions and
-`/api/documents` for uploads. Deleting documents is not exposed. `npm run dev` and `npm start`
-listen on `127.0.0.1` only.
+to 10 MB), browse and delete documents, ask questions, open cited passages and work with
+saved query history. Next.js forwards only the routes the page needs to the backend
+(`BACKEND_URL`, default `http://127.0.0.1:8000`); they are listed in `frontend/next.config.ts`.
+More in [frontend/README.md](frontend/README.md). `npm run dev` and `npm start` listen on
+`127.0.0.1` only.
 
 | Variable                                 | Required         | Meaning                                                                                         |
 | ---------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------- |
@@ -109,7 +110,8 @@ The frontend reads `frontend/.env.local`, which Git also ignores:
 
 ## Access control
 
-This is one shared key and one shared password, not user accounts.
+This is one shared key and one shared password, not user accounts. Anyone with the site
+password can read and delete all documents and saved query history.
 
 - The API checks `X-API-Key` before it reads the request body. Only `/health` is public.
 - The web page uses HTTP Basic auth. The Next.js server adds the API key to forwarded
@@ -129,6 +131,10 @@ Generate a key with `python -c "import secrets; print(secrets.token_urlsafe(32))
 | POST   | `/ask`                | `{question, top_k}` returns `{answer, grounded, sources[]}`                                                                                                                                     |
 | POST   | `/agent/ask`          | same request; returns `{answer, grounded, citations_ok, sources[]}` where each source is a `document` or a `web` page. 503 if the model is busy or not configured, 502 for other model failures |
 | GET    | `/sources/{chunk_id}` | full text of a cited chunk                                                                                                                                                                      |
+| GET    | `/history`            | saved questions, newest first; `limit`, `offset`, search `q`                                                                                                                                    |
+| GET    | `/history/export`     | matching history as CSV; search `q`                                                                                                                                                             |
+| GET    | `/history/{id}`       | one saved answer with its sources                                                                                                                                                               |
+| DELETE | `/history/{id}`       | delete a saved answer                                                                                                                                                                           |
 | GET    | `/health`             | liveness check                                                                                                                                                                                  |
 
 ## Tests
@@ -188,4 +194,5 @@ Retrieval alone, on the same questions: hit@1 0.78, hit@3 0.88 (Arabic 0.65 / 0.
 - The Gemini integration has not been verified against the live API.
 - A caller with a valid key can send an oversized upload that is received in full before the
   10 MB check runs; use a proxy limit in production.
-- The web page has no history or streaming yet.
+- Questions and answers from the agent are saved in the database until you delete them.
+- The web page does not stream answers yet.

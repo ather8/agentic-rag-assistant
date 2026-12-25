@@ -1,41 +1,30 @@
-# Agentic RAG Assistant — Update 02
+# Frontend
 
-## Full source passage inspection
+Next.js 16 and React 19 web page for the [Agentic RAG Assistant](../README.md).
 
-Extract this ZIP directly into your existing `frontend` folder, preserving the included `src/app/` paths and allowing the changed files to be overwritten.
+## Features
 
-### Included changes
+- Overview of the document library.
+- Ask a question, open clickable `[n]` citations and full source passages, copy the answer.
+- Query history: search, pages of 20, reopen, delete, export to CSV.
+- Document library: upload (`.txt`, `.md`, `.pdf`, up to 10 MB), search, filter, sort, delete.
 
-- Adds the authenticated Next.js rewrite `/api/sources/:chunkId` to the existing FastAPI `GET /sources/{chunk_id}` endpoint.
-- Adds an **Inspect full passage** action to document-source cards returned with an AI answer.
-- Fetches the full passage only when requested (no eager loading of all source text).
-- Displays filename, document ID, chunk index, page number when available, and the complete passage.
-- Adds loading, error, and close states.
-- Keeps the existing question and answer visible while the passage is inspected.
-- Web sources are not offered the document-chunk inspection action.
+## Run
 
-## Files included
+Start the backend first (see the main README). Needs Node 20.9+.
 
-- `src/app/page.tsx`
-- `src/app/page.module.css`
-- `next.config.ts`
-
-No backend files, database schema, authentication logic, or RAG pipeline are changed.
-
-## Git commands
-
-Run these from the repository root (`D:\Projects\agentic-rag-assistant`):
+Create `frontend/.env.local` with `APP_PASSWORD` and `API_KEY` (the same key as the backend).
+`BACKEND_URL` is optional and defaults to `http://127.0.0.1:8000`. Then:
 
 ```powershell
-git status
-git add frontend/
-git commit -m "feat: add full source passage inspection"
-git push origin main
+cd frontend
+npm install
+npm run dev
 ```
 
-## Validation
+Open http://127.0.0.1:3000 and sign in with any user name and your `APP_PASSWORD`.
 
-The source endpoint and response fields were checked against the supplied FastAPI code and its existing tests. A local frontend build/lint could not be completed in the packaging environment because dependencies were not installed and `npm ci` timed out. After extracting, run the following from `frontend`:
+## Check
 
 ```powershell
 npm run lint
@@ -43,4 +32,8 @@ npx tsc --noEmit
 npm run build
 ```
 
-Then test by asking a question that returns at least one document source and selecting **Inspect full passage**. Confirm the complete passage and its metadata appear, then close the panel and verify the answer remains visible.
+## Layout
+
+- `src/app/page.tsx` and `page.module.css`: the page.
+- `src/proxy.ts`: password check; adds the API key on the server for `/api/` requests.
+- `next.config.ts`: the backend routes the page can reach.
