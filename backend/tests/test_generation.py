@@ -71,6 +71,10 @@ def test_system_prompt_has_the_fixed_refusal_and_untrusted_rule():
     assert "untrusted" in SYSTEM_PROMPT
 
 
+def test_system_prompt_keeps_the_refusal_sentence_in_english():
+    assert "Never translate it: " + NO_ANSWER in SYSTEM_PROMPT
+
+
 def test_parse_citations_ignores_out_of_range_and_duplicates():
     assert parse_citations("A [2] and B [1][2] and C [9] and [0]", 3) == [1, 2]
 
