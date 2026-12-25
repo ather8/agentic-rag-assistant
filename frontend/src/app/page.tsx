@@ -554,7 +554,7 @@ export default function Home() {
                 <form className={styles.questionForm} onSubmit={submit}>
                   <label htmlFor="question">Your question</label>
                   <textarea id="question" className={styles.input} dir="auto" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask something about your uploaded documents…" maxLength={2000} />
-                  <div className={styles.formFooter}><span>Up to 2,000 characters</span><button className={styles.primaryButton} disabled={loading || !question.trim()}>{loading ? "Thinking…" : "Ask AI  →"}</button></div>
+                  <div className={styles.formFooter}><span>Up to 2,000 characters</span><button className={styles.primaryButton} aria-busy={loading} disabled={loading || !question.trim()}>{loading ? "Thinking…" : "Ask AI  →"}</button></div>
                 </form>
                 {error && <p className={styles.error} role="alert">{error}</p>}
                 {loading && <div className={styles.loadingState} role="status"><span className={styles.spinner} /> Searching documents and preparing an answer…</div>}
@@ -598,7 +598,7 @@ export default function Home() {
                 </li>)}</ul>}
                 <div className={styles.historyPagination}>
                   <span>{history.length ? `Showing ${historyOffset + 1}–${historyOffset + history.length}` : "No results"}{historyHasMore ? "+" : ""}</span>
-                  <div><button className={styles.historyPageButton} type="button" onClick={() => loadHistory({ offset: Math.max(0, historyOffset - 20) })} disabled={historyLoading || historyOffset === 0}>← Previous</button><button className={styles.historyPageButton} type="button" onClick={() => loadHistory({ offset: historyOffset + 20 })} disabled={historyLoading || !historyHasMore}>Next →</button></div>
+                  <div><button className={styles.historyPageButton} type="button" onClick={() => loadHistory({ offset: Math.max(0, historyOffset - 20) })} aria-busy={historyLoading} disabled={historyLoading || historyOffset === 0}>← Previous</button><button className={styles.historyPageButton} type="button" onClick={() => loadHistory({ offset: historyOffset + 20 })} aria-busy={historyLoading} disabled={historyLoading || !historyHasMore}>Next →</button></div>
                 </div>
                 <p className={styles.historyFootnote}>Search checks both saved questions and answer text. Results are newest first; pagination loads older matching entries from the database.</p>
               </section>
@@ -629,7 +629,7 @@ export default function Home() {
                   {fileProblem && <p className={styles.error} role="alert">{fileProblem}</p>}
                   {uploadError && <p className={styles.error} role="alert">{uploadError}</p>}
                   {uploaded && <p className={styles.success} role="status">Uploaded {uploaded.filename} · {uploaded.n_chunks} passages indexed.</p>}
-                  <button className={styles.primaryButtonFull} disabled={!file || uploading || fileProblem !== null}>{uploading ? "Uploading and indexing…" : "Upload document"}</button>
+                  <button className={styles.primaryButtonFull} aria-busy={uploading} disabled={!file || uploading || fileProblem !== null}>{uploading ? "Uploading and indexing…" : "Upload document"}</button>
                 </form>
                 <div className={styles.uploadNote}><span>ⓘ</span><p>The first upload may take longer while the embedding model loads. Indexing completes before the document appears in your library.</p></div>
               </section>
