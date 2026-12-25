@@ -99,8 +99,8 @@ def test_history_list_validates_pagination(client):  # noqa: F811
 
 
 def test_history_search_matches_question_and_answer(client):  # noqa: F811
-    from app.models import QueryHistory
     from app.db import SessionLocal
+    from app.models import QueryHistory
 
     with SessionLocal() as session:
         session.add_all([
@@ -123,8 +123,8 @@ def test_history_search_matches_question_and_answer(client):  # noqa: F811
 
 
 def test_history_search_paginates_filtered_results(client):  # noqa: F811
-    from app.models import QueryHistory
     from app.db import SessionLocal
+    from app.models import QueryHistory
 
     with SessionLocal() as session:
         session.add_all([
@@ -139,9 +139,9 @@ def test_history_search_paginates_filtered_results(client):  # noqa: F811
     assert len(second.json()) == 1
 
 
-def test_history_export_includes_all_matching_entries_and_sources(client):
-    from app.models import QueryHistory
+def test_history_export_includes_all_matching_entries_and_sources(client):  # noqa: F811
     from app.db import SessionLocal
+    from app.models import QueryHistory
 
     with SessionLocal() as session:
         session.add_all([
@@ -160,5 +160,5 @@ def test_history_export_includes_all_matching_entries_and_sources(client):
     assert response.headers["cache-control"] == "no-store"
 
 
-def test_history_export_validates_search_length(client):
+def test_history_export_validates_search_length(client):  # noqa: F811
     assert client.get("/history/export?q=" + "x" * 201).status_code == 422
