@@ -19,6 +19,7 @@ const nextConfig: NextConfig = {
       { source: "/api/agent/ask", destination: `${backend}/agent/ask` },
       { source: "/api/documents", destination: `${backend}/documents` },
       { source: "/api/history", destination: `${backend}/history` },
+      { source: "/api/history/export", destination: `${backend}/history/export` },
       { source: "/api/history/:historyId", destination: `${backend}/history/:historyId` },
     ];
   },

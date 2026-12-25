@@ -137,3 +137,28 @@ def test_history_search_paginates_filtered_results(client):  # noqa: F811
     second = client.get("/history?q=searchable&limit=2&offset=2")
     assert len(first.json()) == 2
     assert len(second.json()) == 1
+
+
+def test_history_export_includes_all_matching_entries_and_sources(client):
+    from app.models import QueryHistory
+    from app.db import SessionLocal
+
+    with SessionLocal() as session:
+        session.add_all([
+            QueryHistory(question="Export alpha", answer="Answer one", grounded=True, citations_ok=True,
+                         sources=[{"n": 1, "title": "source.txt"}]),
+            QueryHistory(question="Export beta", answer="Answer two", grounded=False, citations_ok=None, sources=[]),
+        ])
+        session.commit()
+
+    response = client.get("/history/export?q=Export")
+    assert response.status_code == 200
+    assert "text/csv" in response.headers["content-type"]
+    assert "attachment; filename=\"agentic-rag-query-history.csv\"" in response.headers["content-disposition"]
+    assert "Export alpha" in response.text and "Export beta" in response.text
+    assert "source.txt" in response.text
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_history_export_validates_search_length(client):
+    assert client.get("/history/export?q=" + "x" * 201).status_code == 422

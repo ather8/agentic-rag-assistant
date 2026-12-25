@@ -101,6 +101,22 @@ async function listHistory(search: string, offset: number): Promise<HistorySumma
   return response.json();
 }
 
+async function exportHistory(search: string): Promise<void> {
+  const params = new URLSearchParams();
+  if (search.trim()) params.set("q", search.trim());
+  const response = await fetch(`/api/history/export?${params.toString()}`, { cache: "no-store" });
+  if (!response.ok) throw new Error(await errorMessage(response, "Could not export query history."));
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "agentic-rag-query-history.csv";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
 async function getHistoryItem(id: number): Promise<HistoryDetail> {
   const response = await fetch(`/api/history/${id}`, { cache: "no-store" });
   if (!response.ok) throw new Error(await errorMessage(response, "Could not open this saved answer."));
@@ -145,6 +161,7 @@ export default function Home() {
   const [historyOffset, setHistoryOffset] = useState(0);
   const [historyHasMore, setHistoryHasMore] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
+  const [historyExporting, setHistoryExporting] = useState(false);
   const [historyDetailLoadingId, setHistoryDetailLoadingId] = useState<number | null>(null);
   const [historyDeleteId, setHistoryDeleteId] = useState<number | null>(null);
   const [activeHistoryId, setActiveHistoryId] = useState<number | null>(null);
@@ -289,6 +306,18 @@ export default function Home() {
       setDocumentsError(e instanceof Error ? e.message : "Could not delete document.");
     } finally {
       setDeletingId(null);
+    }
+  }
+
+  async function handleExportHistory() {
+    setHistoryExporting(true);
+    setHistoryError(null);
+    try {
+      await exportHistory(historyAppliedSearch);
+    } catch (e) {
+      setHistoryError(e instanceof Error ? e.message : "Could not export query history.");
+    } finally {
+      setHistoryExporting(false);
     }
   }
 
@@ -513,7 +542,7 @@ export default function Home() {
               <section className={styles.panel} id="history">
                 <div className={styles.panelHeading}>
                   <div><p className={styles.eyebrow}>SAVED RESEARCH</p><h2>Query history</h2><p>Reopen a previous answer with its original source references.</p></div>
-                  <div className={styles.historyHeadingActions}><span className={styles.panelTag}>20 PER PAGE</span><button className={styles.historyRefresh} type="button" onClick={() => void refreshHistory()} disabled={historyLoading}>{historyLoading ? "Loading…" : "Refresh"}</button></div>
+                  <div className={styles.historyHeadingActions}><span className={styles.panelTag}>20 PER PAGE</span><button className={styles.historyRefresh} type="button" onClick={() => void handleExportHistory()} disabled={historyExporting}>{historyExporting ? "Exporting…" : "Export CSV"}</button><button className={styles.historyRefresh} type="button" onClick={() => void refreshHistory()} disabled={historyLoading}>{historyLoading ? "Loading…" : "Refresh"}</button></div>
                 </div>
                 <p className={styles.historyPrivacyNote}>Saved in this authenticated workspace. Anyone with workspace access can view its history.</p>
                 <form className={styles.historySearchForm} onSubmit={(event) => { event.preventDefault(); setHistoryOffset(0); setHistoryAppliedSearch(historySearch.trim()); }}>

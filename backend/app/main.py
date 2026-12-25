@@ -1,10 +1,13 @@
 from collections.abc import Iterator
+import csv
+from io import StringIO
 from contextlib import asynccontextmanager
 from datetime import datetime
 from functools import lru_cache
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
+from fastapi.responses import Response
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -300,6 +303,48 @@ def list_query_history(
             .offset(offset)
             .limit(limit)
         )
+    )
+
+
+@app.get("/history/export")
+def export_query_history(session: SessionDep, q: str | None = None) -> Response:
+    """Export matching workspace history as a spreadsheet-safe CSV file."""
+    search_term = (q or "").strip()
+    if len(search_term) > 200:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "q must be 200 characters or fewer.")
+
+    statement = select(QueryHistory)
+    if search_term:
+        pattern = f"%{search_term}%"
+        statement = statement.where(
+            or_(QueryHistory.question.ilike(pattern), QueryHistory.answer.ilike(pattern))
+        )
+    items = list(session.scalars(
+        statement.order_by(QueryHistory.created_at.desc(), QueryHistory.id.desc()).limit(5001)
+    ))
+    if len(items) > 5000:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                            "This export exceeds 5,000 entries. Narrow your search and try again.")
+
+    def safe_cell(value: object) -> str:
+        text = "" if value is None else str(value)
+        # Prevent spreadsheet applications from interpreting imported text as formulas.
+        return "'" + text if text.lstrip().startswith(("=", "+", "-", "@", "\t", "\r")) else text
+
+    output = StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(["created_at", "question", "answer", "grounded", "citations_ok", "sources"])
+    for item in items:
+        writer.writerow([
+            safe_cell(item.created_at.isoformat() if item.created_at else ""),
+            safe_cell(item.question), safe_cell(item.answer), item.grounded,
+            item.citations_ok,
+            safe_cell(__import__("json").dumps(item.sources or [], ensure_ascii=False)),
+        ])
+    return Response(
+        content="\ufeff" + output.getvalue(), media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="agentic-rag-query-history.csv"',
+                 "Cache-Control": "no-store"},
     )
 
 
