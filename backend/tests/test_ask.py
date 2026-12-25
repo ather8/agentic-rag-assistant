@@ -9,11 +9,13 @@ def api(session, embedder):
     """API client with the fake embedder and the extractive generator (no LLM needed)."""
     from fastapi.testclient import TestClient
 
+    from app.auth import require_api_key
     from app.generation import ExtractiveGenerator
     from app.main import app, get_embedder_dep, get_generator_dep
 
     app.dependency_overrides[get_embedder_dep] = lambda: embedder
     app.dependency_overrides[get_generator_dep] = lambda: ExtractiveGenerator()
+    app.dependency_overrides[require_api_key] = lambda: None  # tested in test_auth.py
     yield TestClient(app)
     app.dependency_overrides.clear()
 

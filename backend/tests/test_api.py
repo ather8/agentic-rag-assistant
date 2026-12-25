@@ -10,9 +10,11 @@ def client(session, embedder):
     """API client on the clean test database, with the fake embedder swapped in."""
     from fastapi.testclient import TestClient
 
+    from app.auth import require_api_key
     from app.main import app, get_embedder_dep
 
     app.dependency_overrides[get_embedder_dep] = lambda: embedder
+    app.dependency_overrides[require_api_key] = lambda: None  # tested in test_auth.py
     yield TestClient(app)  # no `with`: skips startup, the session fixture already did init_db
     app.dependency_overrides.clear()
 

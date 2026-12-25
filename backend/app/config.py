@@ -22,5 +22,8 @@ class Settings(BaseSettings):
     openrouter_api_key: SecretStr | None = None
     openrouter_model: str | None = None
 
+    # Required by every HTTP route except /health
+    api_key: SecretStr | None = None
+
 
 settings = Settings()
