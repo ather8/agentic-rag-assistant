@@ -84,10 +84,16 @@ notepad .env.local      # set APP_PASSWORD and API_KEY
 npm run dev
 ```
 
-Open http://127.0.0.1:3000 and sign in with any user name and your `APP_PASSWORD`. The page lets you upload a document (`.txt`, `.md` or `.pdf`, up
-to 10 MB), browse and delete documents, ask questions, open cited passages and work with
-saved query history. Next.js forwards only the routes the page needs to the backend
-(`BACKEND_URL`, default `http://127.0.0.1:8000`); they are listed in `frontend/next.config.ts`.
+Open http://127.0.0.1:3000 and sign in with any user name and your `APP_PASSWORD`. The web app
+has three pages:
+
+- **Ask** (`/`): ask a question, open cited passages and copy the answer.
+- **Library** (`/library`): upload `.txt`, `.md` or `.pdf` files up to 10 MB, search, filter and
+  delete them.
+- **History** (`/history`): search, reopen, delete and export saved questions and answers.
+
+Next.js forwards only the routes these pages need to the backend (`BACKEND_URL`, default
+`http://127.0.0.1:8000`); they are listed in `frontend/next.config.ts`.
 More in [frontend/README.md](frontend/README.md). `npm run dev` and `npm start` listen on
 `127.0.0.1` only.
 

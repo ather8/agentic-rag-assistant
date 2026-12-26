@@ -4,10 +4,14 @@ Next.js 16 and React 19 web page for the [Agentic RAG Assistant](../README.md).
 
 ## Features
 
-- Overview of the document library.
-- Ask a question, open clickable `[n]` citations and full source passages, copy the answer.
-- Query history: search, pages of 20, reopen, delete, export to CSV.
-- Document library: upload (`.txt`, `.md`, `.pdf`, up to 10 MB), search, filter, sort, delete.
+- **Ask** (`/`): ask a question, open clickable `[n]` citations and full source passages, copy
+  the answer.
+- **Library** (`/library`): overview, upload (`.txt`, `.md`, `.pdf`, up to 10 MB), search,
+  filter, sort and delete.
+- **History** (`/history`): search, pages of 20, reopen, delete and export to CSV.
+
+A question in progress and the current answer are kept when you switch pages. A full browser
+reload clears them.
 
 ## Run
 
@@ -34,6 +38,9 @@ npm run build
 
 ## Layout
 
-- `src/app/page.tsx` and `page.module.css`: the page.
+- `src/app/page.tsx`, `library/page.tsx`, `history/page.tsx`: the three pages.
+- `src/app/components/`: panels, navigation and `Workspace.tsx`, which holds the shared state.
+- `src/app/lib.ts`: API calls, types and citation parsing.
+- `src/app/page.module.css`: styles.
 - `src/proxy.ts`: password check; adds the API key on the server for `/api/` requests.
 - `next.config.ts`: the backend routes the page can reach.
