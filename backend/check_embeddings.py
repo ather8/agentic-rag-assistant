@@ -6,7 +6,7 @@ def dot(a: list[float], b: list[float]) -> float:
     return sum(x * y for x, y in zip(a, b, strict=True))
 
 
-print(f"Loading {settings.embedding_model} (first run downloads ~0.5 GB)...")
+print(f"Loading {settings.embedding_model} (first run downloads ~135 MB)...")
 embedder = E5Embedder(settings.embedding_model)
 print("vector size:", embedder.dim, "| expected:", settings.embedding_dim)
 

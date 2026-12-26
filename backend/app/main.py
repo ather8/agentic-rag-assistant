@@ -16,6 +16,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app import password_lockout
 from app.agent import ModelError, WebPassage, build_agent
 from app.auth import RequireApiKey
 from app.config import settings
@@ -230,6 +231,21 @@ def ask(
         for n, p in enumerate(passages, start=1)
     ]
     return AskResponse(answer=answer.text, grounded=answer.grounded, sources=sources)
+
+
+class LockoutOut(BaseModel):
+    retry_after: int
+
+
+# Used by the web server only: Next.js does not forward browsers to these.
+@app.get("/auth/lockout", response_model=LockoutOut)
+def get_password_lockout(session: SessionDep) -> LockoutOut:
+    return LockoutOut(retry_after=password_lockout.retry_after(session))
+
+
+@app.post("/auth/failures", response_model=LockoutOut)
+def add_password_failure(session: SessionDep) -> LockoutOut:
+    return LockoutOut(retry_after=password_lockout.record_failure(session))
 
 
 @app.post("/agent/ask", response_model=AgentResponse)

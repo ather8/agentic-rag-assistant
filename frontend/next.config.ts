@@ -7,9 +7,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   experimental: {
     proxyTimeout: 90_000, // the model can be slow; the default is 30 s
-    // src/proxy.ts buffers request bodies and silently cuts them at 10 MB by default.
-    // A 10 MB file plus its multipart wrapping is slightly larger than that.
-    proxyClientMaxBodySize: "11mb",
+    // src/proxy.ts buffers request bodies and silently cuts them past this limit.
+    // It only has to exceed a 4 MB file plus its multipart wrapping.
+    proxyClientMaxBodySize: "5mb",
   },
   async rewrites() {
     // Only what the page needs is exposed.

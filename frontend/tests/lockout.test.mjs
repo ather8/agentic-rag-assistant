@@ -1,23 +1,37 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createLockout, LOCKOUT_MS, MAX_FAILURES, WINDOW_MS } from "../src/lockout.ts";
+import { CACHE_MS, createLockout } from "../src/lockout.ts";
 
-test("locks after ten wrong passwords, then recovers", () => {
+function setup(replies) {
+  const calls = [];
   let time = 0;
-  const lockout = createLockout(() => time);
-  for (let i = 1; i < MAX_FAILURES; i++) lockout.recordFailure();
-  assert.equal(lockout.retryAfter(), 0);
-  lockout.recordFailure();
-  assert.equal(lockout.retryAfter(), LOCKOUT_MS / 1000);
-  time += LOCKOUT_MS;
-  assert.equal(lockout.retryAfter(), 0);
+  const lockout = createLockout({
+    backend: "http://backend",
+    apiKey: "key",
+    now: () => time,
+    fetch: async (url, init) => {
+      calls.push(`${init.method} ${url}`);
+      const reply = replies.shift();
+      return reply === undefined
+        ? new Response("", { status: 500 })
+        : Response.json({ retry_after: reply });
+    },
+  });
+  return { lockout, calls, wait: (ms) => (time += ms) };
+}
+
+test("remembers a lockout and a recent all-clear", async () => {
+  const { lockout, calls, wait } = setup([0, 300]);
+  assert.equal(await lockout.retryAfter(), 0);
+  assert.equal(await lockout.retryAfter(), 0);
+  assert.equal(calls.length, 1);
+  wait(CACHE_MS);
+  assert.equal(await lockout.retryAfter(), 300);
+  assert.equal(await lockout.retryAfter(), 300);
+  assert.deepEqual(calls, ["GET http://backend/auth/lockout", "GET http://backend/auth/lockout"]);
 });
 
-test("old failures are forgotten", () => {
-  let time = 0;
-  const lockout = createLockout(() => time);
-  for (let i = 1; i < MAX_FAILURES; i++) lockout.recordFailure();
-  time += WINDOW_MS;
-  lockout.recordFailure();
-  assert.equal(lockout.retryAfter(), 0);
+test("fails closed when the backend cannot be asked", async () => {
+  const { lockout } = setup([]);
+  await assert.rejects(lockout.retryAfter());
 });

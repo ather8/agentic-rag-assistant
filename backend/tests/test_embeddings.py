@@ -1,68 +1,61 @@
-import sys
-import types
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
+from app import embeddings
 from app.embeddings import E5Embedder
+from app.model_files import MODEL_NAME
 
 
-class FakeSentenceTransformer:
-    """Stands in for the real model so tests run instantly and offline."""
+class FakeTokenizer:
+    def __init__(self):
+        self.texts: list[str] = []
 
-    instances: list["FakeSentenceTransformer"] = []
+    def encode_batch(self, texts):
+        self.texts.extend(texts)
+        # The second token is padding, so it must not affect the vector
+        return [SimpleNamespace(ids=[5, 1], attention_mask=[1, 0]) for _ in texts]
 
-    def __init__(self, model_name: str):
-        self.model_name = model_name
-        self.encode_calls: list[dict] = []
-        FakeSentenceTransformer.instances.append(self)
 
-    def get_embedding_dimension(self) -> int:
-        return 4
+class FakeSession:
+    def get_outputs(self):
+        return [SimpleNamespace(shape=["batch", "tokens", 2])]
 
-    def encode(self, texts, batch_size, normalize_embeddings):
-        self.encode_calls.append({"texts": texts, "normalize": normalize_embeddings})
-        return np.full((len(texts), 4), 0.5)
+    def get_inputs(self):
+        return [SimpleNamespace(name="input_ids"), SimpleNamespace(name="attention_mask")]
+
+    def run(self, _, feed):
+        assert set(feed) == {"input_ids", "attention_mask"}
+        row = np.array([[3.0, 4.0], [100.0, 100.0]], dtype=np.float32)
+        return [np.stack([row] * len(feed["input_ids"]))]
 
 
 @pytest.fixture
-def fake_model(monkeypatch):
-    FakeSentenceTransformer.instances.clear()
-    module = types.ModuleType("sentence_transformers")
-    module.SentenceTransformer = FakeSentenceTransformer
-    monkeypatch.setitem(sys.modules, "sentence_transformers", module)
-    return FakeSentenceTransformer
+def tokenizer(monkeypatch):
+    fake = FakeTokenizer()
+    monkeypatch.setattr(embeddings, "load_model", lambda: (FakeSession(), fake))
+    return fake
 
 
-def test_loads_the_requested_model_and_reports_its_dimension(fake_model):
-    embedder = E5Embedder("intfloat/multilingual-e5-small")
-    assert fake_model.instances[0].model_name == "intfloat/multilingual-e5-small"
-    assert embedder.dim == 4
+def test_prefixes_are_added(tokenizer):
+    embedder = E5Embedder(MODEL_NAME)
+    embedder.embed_passages(["Paris is in France."])
+    embedder.embed_query("What is the capital?")
+    assert tokenizer.texts == ["passage: Paris is in France.", "query: What is the capital?"]
 
 
-def test_passages_get_the_passage_prefix(fake_model):
-    embedder = E5Embedder("any-model")
-    vectors = embedder.embed_passages(["Paris is in France.", "باريس في فرنسا."])
-    call = fake_model.instances[0].encode_calls[0]
-    assert call["texts"] == ["passage: Paris is in France.", "passage: باريس في فرنسا."]
-    assert len(vectors) == 2
+def test_vector_is_the_normalised_mean_without_padding(tokenizer):
+    embedder = E5Embedder(MODEL_NAME)
+    assert embedder.dim == 2
+    assert embedder.embed_query("hello") == pytest.approx([0.6, 0.8])
 
 
-def test_queries_get_the_query_prefix(fake_model):
-    embedder = E5Embedder("any-model")
-    vector = embedder.embed_query("What is the capital?")
-    call = fake_model.instances[0].encode_calls[0]
-    assert call["texts"] == ["query: What is the capital?"]
-    assert vector == [0.5, 0.5, 0.5, 0.5]
+def test_many_passages_are_all_returned(tokenizer):
+    assert len(E5Embedder(MODEL_NAME).embed_passages(["a"] * 40)) == 40
+    assert E5Embedder(MODEL_NAME).embed_passages([]) == []
 
 
-def test_vectors_are_requested_normalised(fake_model):
-    embedder = E5Embedder("any-model")
-    embedder.embed_query("hello")
-    assert fake_model.instances[0].encode_calls[0]["normalize"] is True
-
-
-def test_no_passages_means_no_model_call(fake_model):
-    embedder = E5Embedder("any-model")
-    assert embedder.embed_passages([]) == []
-    assert fake_model.instances[0].encode_calls == []
+def test_other_model_names_are_refused():
+    with pytest.raises(ValueError):
+        E5Embedder("any-model")

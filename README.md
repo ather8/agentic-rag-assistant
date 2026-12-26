@@ -103,7 +103,7 @@ Neon project). Docker is optional (`docker-compose.yml` starts one). The fronten
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install -r backend\requirements.txt -r backend\requirements-ml.txt
+python -m pip install -r backend\requirements.txt
 copy backend\.env.example backend\.env      # then edit it and set API_KEY
 cd backend
 python -m uvicorn app.main:app --reload --no-proxy-headers
@@ -111,7 +111,7 @@ python -m uvicorn app.main:app --reload --no-proxy-headers
 
 Check it with http://127.0.0.1:8000/health. Every other path, including `/docs`, needs the
 `X-API-Key` header (see [Access control](#access-control)). The first upload downloads the
-embedding model (about 0.5 GB).
+embedding model (about 135 MB), a quantized ONNX copy of multilingual-e5-small.
 
 **Frontend** (second terminal, backend running):
 
@@ -126,7 +126,7 @@ Open http://127.0.0.1:3000 and sign in with any user name and your `APP_PASSWORD
 has three pages:
 
 - **Ask** (`/`): ask a question, open cited passages and copy the answer.
-- **Library** (`/library`): upload `.txt`, `.md` or `.pdf` files up to 10 MB, search, filter and
+- **Library** (`/library`): upload `.txt`, `.md` or `.pdf` files up to 4 MB, search, filter and
   delete them.
 - **History** (`/history`): search, reopen, delete and export saved questions and answers.
 
@@ -149,13 +149,15 @@ with them. These variables go in `backend/.env`, which Git ignores.
 The frontend reads `frontend/.env.local`, which Git also ignores:
 
 - `APP_PASSWORD`: the password for the web page.
+- `DEMO_PASSWORD`: optional read-only password. It must differ from `APP_PASSWORD`.
 - `API_KEY`: the same value as in `backend/.env`.
 - `BACKEND_URL`: optional, defaults to `http://127.0.0.1:8000`.
 
 ## Access control
 
-This is one shared key and one shared password, not user accounts. Anyone with the site
-password can read and delete all documents and saved query history.
+This is one shared key and two shared passwords, not user accounts. `APP_PASSWORD` can read,
+upload and delete. `DEMO_PASSWORD` can read documents and history and ask questions, but
+cannot upload or delete. Its questions are saved to the shared history.
 
 - The API checks `X-API-Key` before it reads the request body. Only `/health` is public.
 - The web page uses HTTP Basic auth. The Next.js server adds the API key to forwarded
@@ -166,7 +168,8 @@ password can read and delete all documents and saved query history.
   even for the right key. Keep `--no-proxy-headers` on uvicorn: without it, a local caller can
   choose its own address with an `X-Forwarded-For` header.
 - After 10 wrong passwords in 5 minutes, the web page does the same. This is one counter for
-  everyone, so anyone's wrong guesses lock all users out.
+  everyone, stored in the database, so anyone's wrong guesses lock all users out. Each server
+  instance may rely on a "not locked" answer for up to 5 seconds.
 
 Generate a key with `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 
@@ -182,16 +185,17 @@ A short self-review against common OWASP risks. It is not a penetration test.
   neutralises spreadsheet formulas.
 - **Server-side request forgery:** `fetch_page` is limited as described under safety rules.
 - **Prompt injection:** reduced by wrapping passages as untrusted data, not eliminated.
-- **Large uploads:** the API stops receiving a body shortly after the 10 MB limit.
+- **Large uploads:** the API stops receiving a body shortly after the 4 MB limit.
 
 **Not protected**
 
-- No user accounts, roles or audit log. Anyone signed in can read and delete everything.
+- No user accounts or audit log. Anyone with `APP_PASSWORD` can delete everything.
 - No HTTPS of its own.
 - No rate limit on valid requests, so a signed-in user can use up the model quota.
 - No masking of personal data sent to the model.
 - No automated dependency scanning.
-- Lockout counters are in memory: a restart clears them, and separate processes do not share them.
+- The API key lockout counter is in memory: a restart clears it, and separate instances do not
+  share it. A long random key is what protects the API.
 
 ## API
 

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import styles from "../page.module.css";
+import { useReadOnly } from "./role";
 import { formatDate, type UploadedDocument } from "../lib";
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function LibraryPanel({ documents, documentsLoading, documentsError, deleteError, deletingId, removeDocument }: Props) {
+  const readOnly = useReadOnly();
   const [documentSearch, setDocumentSearch] = useState("");
   const [documentType, setDocumentType] = useState<"all" | "pdf" | "txt" | "md">("all");
   const [documentSort, setDocumentSort] = useState<"newest" | "oldest" | "name" | "passages">("newest");
@@ -49,7 +51,7 @@ export function LibraryPanel({ documents, documentsLoading, documentsError, dele
                   </div>
                   <p className={styles.libraryResultCount} role="status">Showing {visibleDocuments.length} of {documents.length} documents</p>
                 </div>}
-                {documentsLoading ? <div className={styles.emptyState}>Loading your document library…</div> : documents.length === 0 ? documentsError ? null : <div className={styles.emptyState}><span className={styles.emptyIcon}>▤</span><strong>No documents yet</strong><p>Upload a PDF, TXT or Markdown file to give your assistant a knowledge base.</p></div> : visibleDocuments.length === 0 ? <div className={styles.emptyState}><strong>No matching documents</strong><p>Try another filename or format filter.</p><button type="button" className={styles.clearFiltersButton} onClick={() => { setDocumentSearch(""); setDocumentType("all"); }}>Clear filters</button></div> : <div className={styles.documentList}>{visibleDocuments.map((document) => <article className={styles.documentRow} key={document.id}><div className={styles.fileIcon}>{document.filename.toLowerCase().endsWith(".pdf") ? "PDF" : document.filename.toLowerCase().endsWith(".md") ? "MD" : "TXT"}</div><div className={styles.documentInfo}><strong title={document.filename}>{document.filename}</strong><span>{document.n_chunks} indexed passages · Added {formatDate(document.created_at)}</span></div><span className={styles.indexedStatus}><span className={styles.statusDot} /> INDEXED</span><button className={styles.deleteButton} onClick={() => void removeDocument(document)} disabled={deletingId !== null} aria-label={`Delete ${document.filename}`} title="Delete document">{deletingId === document.id ? "…" : "×"}</button></article>)}</div>}
+                {documentsLoading ? <div className={styles.emptyState}>Loading your document library…</div> : documents.length === 0 ? documentsError ? null : <div className={styles.emptyState}><span className={styles.emptyIcon}>▤</span><strong>No documents yet</strong><p>Upload a PDF, TXT or Markdown file to give your assistant a knowledge base.</p></div> : visibleDocuments.length === 0 ? <div className={styles.emptyState}><strong>No matching documents</strong><p>Try another filename or format filter.</p><button type="button" className={styles.clearFiltersButton} onClick={() => { setDocumentSearch(""); setDocumentType("all"); }}>Clear filters</button></div> : <div className={styles.documentList}>{visibleDocuments.map((document) => <article className={styles.documentRow} key={document.id}><div className={styles.fileIcon}>{document.filename.toLowerCase().endsWith(".pdf") ? "PDF" : document.filename.toLowerCase().endsWith(".md") ? "MD" : "TXT"}</div><div className={styles.documentInfo}><strong title={document.filename}>{document.filename}</strong><span>{document.n_chunks} indexed passages · Added {formatDate(document.created_at)}</span></div><span className={styles.indexedStatus}><span className={styles.statusDot} /> INDEXED</span>{!readOnly && <button className={styles.deleteButton} onClick={() => void removeDocument(document)} disabled={deletingId !== null} aria-label={`Delete ${document.filename}`} title="Delete document">{deletingId === document.id ? "…" : "×"}</button>}</article>)}</div>}
               </section>
   );
 }

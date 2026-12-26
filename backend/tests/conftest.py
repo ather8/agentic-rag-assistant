@@ -47,7 +47,7 @@ def session(db_engine):
     from app.db import SessionLocal
 
     with db_engine.begin() as conn:
-        conn.execute(text("TRUNCATE documents, chunks, query_history RESTART IDENTITY CASCADE"))
+        conn.execute(text("TRUNCATE documents, chunks, query_history, password_failures RESTART IDENTITY CASCADE"))
     with SessionLocal() as s:
         yield s
 

@@ -66,3 +66,12 @@ class QueryHistory(Base):
     )
 
     __table_args__ = (Index("ix_query_history_created_at", "created_at"),)
+
+
+class PasswordFailure(Base):
+    """One wrong site password. Kept here so every frontend instance shares the count."""
+
+    __tablename__ = "password_failures"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

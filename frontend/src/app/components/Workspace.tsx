@@ -6,6 +6,7 @@ import styles from "../page.module.css";
 import { listDocuments, deleteDocument, type UploadedDocument } from "../lib";
 import { useAsk } from "./AskPanel";
 import { useQueryHistory } from "./HistoryPanel";
+import { ReadOnlyContext, useRole } from "./role";
 import { Navigation, PAGES } from "./Navigation";
 import { useUpload } from "./UploadPanel";
 
@@ -87,9 +88,11 @@ export function useWorkspace() {
 
 export function Workspace({ children }: { children: React.ReactNode }) {
   const state = useWorkspaceState();
+  const readOnly = useRole();
   const pathname = usePathname();
   return (
     <WorkspaceContext.Provider value={state}>
+    <ReadOnlyContext.Provider value={readOnly}>
     <div className={styles.appShell}>
       <aside className={styles.sidebar}>
         <div className={styles.brand}>
@@ -112,6 +115,7 @@ export function Workspace({ children }: { children: React.ReactNode }) {
         </div>
       </main>
     </div>
+    </ReadOnlyContext.Provider>
     </WorkspaceContext.Provider>
   );
 }

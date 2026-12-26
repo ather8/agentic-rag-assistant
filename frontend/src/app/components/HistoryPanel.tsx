@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import styles from "../page.module.css";
 import { listHistory, exportHistory, getHistoryItem, deleteHistoryItem, formatDate, type HistoryDetail, type HistorySummary } from "../lib";
+import { useReadOnly } from "./role";
 
 export function useQueryHistory() {
   const [history, setHistory] = useState<HistorySummary[]>([]);
@@ -91,6 +92,7 @@ type Props = { saved: ReturnType<typeof useQueryHistory>; onOpen: (item: History
 
 export function HistoryPanel({ saved, onOpen }: Props) {
   const { history, historyLoading, historySearch, setHistorySearch, historyAppliedSearch, historyOffset, historyHasMore, historyError, historyExporting, historyDetailLoadingId, historyDeleteId, loadHistory, handleExportHistory, openHistoryItem, removeHistoryItem } = saved;
+  const readOnly = useReadOnly();
   return (
               <section className={styles.panel} id="history">
                 <div className={styles.panelHeading}>
@@ -105,7 +107,7 @@ export function HistoryPanel({ saved, onOpen }: Props) {
                 {historyError && <p className={styles.error} role="alert">{historyError}</p>}
                 {historyLoading ? <div className={styles.emptyState}>Loading saved questions…</div> : history.length === 0 ? historyError ? null : <div className={styles.emptyState}><span className={styles.emptyIcon}>◷</span><strong>{historyAppliedSearch ? "No matching history" : "No saved questions yet"}</strong><p>{historyAppliedSearch ? "Try another phrase or clear the search." : "Questions will appear here after the assistant returns an answer."}</p></div> : <ul className={styles.historyList}>{history.map((item) => <li className={styles.historyItem} key={item.id}>
                   <div className={styles.historyItemMain}><strong dir="auto">{item.question}</strong><span>{formatDate(item.created_at)} · {item.grounded ? "Grounded answer" : "Not grounded"}</span></div>
-                  <div className={styles.historyItemActions}><button className={styles.historyOpenButton} type="button" onClick={() => void openHistoryItem(item, onOpen)} disabled={historyDetailLoadingId !== null || historyDeleteId !== null}>{historyDetailLoadingId === item.id ? "Opening…" : "Open answer →"}</button><button className={styles.historyDeleteButton} type="button" onClick={() => void removeHistoryItem(item)} disabled={historyDeleteId !== null || historyDetailLoadingId !== null} aria-label="Delete saved question" title="Delete saved question">{historyDeleteId === item.id ? "…" : "×"}</button></div>
+                  <div className={styles.historyItemActions}><button className={styles.historyOpenButton} type="button" onClick={() => void openHistoryItem(item, onOpen)} disabled={historyDetailLoadingId !== null || historyDeleteId !== null}>{historyDetailLoadingId === item.id ? "Opening…" : "Open answer →"}</button>{!readOnly && <button className={styles.historyDeleteButton} type="button" onClick={() => void removeHistoryItem(item)} disabled={historyDeleteId !== null || historyDetailLoadingId !== null} aria-label="Delete saved question" title="Delete saved question">{historyDeleteId === item.id ? "…" : "×"}</button>}</div>
                 </li>)}</ul>}
                 <div className={styles.historyPagination}>
                   <span>{history.length ? `Showing ${historyOffset + 1}–${historyOffset + history.length}` : "No results"}{historyHasMore ? "+" : ""}</span>

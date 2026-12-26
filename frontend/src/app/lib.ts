@@ -47,7 +47,7 @@ export type HistoryDetail = HistorySummary & {
 };
 
 export const ACCEPTED_EXTENSIONS = [".txt", ".md", ".pdf"];
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 export async function errorMessage(response: Response, fallback: string) {
   const body = await response.json().catch(() => null);
@@ -130,7 +130,7 @@ export function checkFile(file: File): string | null {
     return `Unsupported file type. Use ${ACCEPTED_EXTENSIONS.join(", ")}.`;
   }
   if (file.size === 0) return "The file is empty.";
-  if (file.size > MAX_UPLOAD_BYTES) return "The file is larger than 10 MB.";
+  if (file.size > MAX_UPLOAD_BYTES) return "The file is larger than 4 MB.";
   return null;
 }
 

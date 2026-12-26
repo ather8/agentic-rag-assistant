@@ -14,7 +14,8 @@ class Settings(BaseSettings):
     embedding_model: str = "intfloat/multilingual-e5-small"
     embedding_dim: int = 384
 
-    max_upload_bytes: int = 10 * 1024 * 1024
+    # Vercel refuses request bodies over 4.5 MB
+    max_upload_bytes: int = 4 * 1024 * 1024
 
     gemini_api_key: str | None = None
     gemini_model: str | None = None
