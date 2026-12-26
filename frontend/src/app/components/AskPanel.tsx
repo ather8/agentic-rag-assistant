@@ -108,7 +108,14 @@ export function useAsk(onAnswered: () => void) {
     );
   }
 
+  // Models often mark bold with **…**. Only that is rendered; other Markdown stays as written.
+  // The guards leave powers and names like **kwargs alone.
   function renderAnswer(answer: string) {
+    return answer.split(/(?<![A-Za-z0-9_*])\*\*(?![\s*])((?:(?!\*\*)[^\n])+?)(?<![\s*])\*\*(?![A-Za-z0-9_*])/).map((part, index) =>
+      index % 2 ? <strong key={`bold-${index}`}>{renderCitations(part)}</strong> : <span key={`plain-${index}`}>{renderCitations(part)}</span>);
+  }
+
+  function renderCitations(answer: string) {
     // Citation numbers are resolved by the backend-provided `n`, never by array position.
     // With a capturing group, split() puts the bracketed groups at the odd indexes.
     return answer.split(CITATION_GROUP).map((part, index) => {
