@@ -10,6 +10,20 @@ supported, including an Arabic question about an English document.
 shared API key and a page password. Answers have been [evaluated](#evaluation). Deployment is
 still to come.
 
+## Screenshots
+
+**Ask:** an answer with a numbered citation.
+
+![Ask page with a cited answer](docs/screenshots/ask.png)
+
+**Library:** the indexed documents and upload panel.
+
+![Library page listing sample documents](docs/screenshots/library.png)
+
+**History:** saved questions, with search and CSV export.
+
+![History page with a saved question](docs/screenshots/history.png)
+
 ## How it works
 
 1. **Ingest**: parse the file, split it into chunks per page, embed each chunk with
