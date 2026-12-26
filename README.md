@@ -10,6 +10,10 @@ supported, including an Arabic question about an English document.
 shared API key and a page password. Answers have been [evaluated](#evaluation). It is not
 hosted: run it locally.
 
+## Demo
+
+https://github.com/user-attachments/assets/07872e49-c578-4c79-8704-259de3e6b796
+
 ## Screenshots
 
 **Ask:** an answer with a numbered citation.
