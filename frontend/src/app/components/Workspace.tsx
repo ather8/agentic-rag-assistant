@@ -87,6 +87,16 @@ export function useWorkspace() {
 }
 
 export function Workspace({ children }: { children: React.ReactNode }) {
+  // The login page stands alone and must not load anything private
+  return usePathname() === "/login" ? children : <Shell>{children}</Shell>;
+}
+
+async function signOut() {
+  const response = await fetch("/api/logout", { method: "POST" }).catch(() => null);
+  if (response?.ok) window.location.assign("/login");
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
   const state = useWorkspaceState();
   const readOnly = useRole();
   const pathname = usePathname();
@@ -108,7 +118,7 @@ export function Workspace({ children }: { children: React.ReactNode }) {
       </aside>
 
       <main className={styles.main}>
-        <header className={styles.topbar}><div className={styles.breadcrumb}>WORKSPACE <span>›</span> <strong>{PAGES.find(({ href }) => href === pathname)?.label}</strong></div><div className={styles.topStatus}><span className={styles.statusDot} /> AUTHENTICATED</div></header>
+        <header className={styles.topbar}><div className={styles.breadcrumb}>WORKSPACE <span>›</span> <strong>{PAGES.find(({ href }) => href === pathname)?.label}</strong></div><div className={styles.topStatus}><span className={styles.statusDot} /> {readOnly ? "AUTHENTICATED" : "ADMIN"}<button type="button" className={styles.secondaryButton} onClick={() => void signOut()}>Sign out</button></div></header>
         <div className={styles.content}>
           {children}
           <footer className={styles.footer}>KNOWLEDGE STUDIO <span>·</span> Answers should always be checked against their cited sources.</footer>

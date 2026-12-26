@@ -122,7 +122,7 @@ notepad .env.local      # set APP_PASSWORD and API_KEY
 npm run dev
 ```
 
-Open http://127.0.0.1:3000 and sign in with any user name and your `APP_PASSWORD`. The web app
+Open http://127.0.0.1:3000 and sign in with your `APP_PASSWORD`. The web app
 has three pages:
 
 - **Ask** (`/`): ask a question, open cited passages and copy the answer.
@@ -149,7 +149,8 @@ with them. These variables go in `backend/.env`, which Git ignores.
 The frontend reads `frontend/.env.local`, which Git also ignores:
 
 - `APP_PASSWORD`: the password for the web page.
-- `DEMO_PASSWORD`: optional read-only password. It must differ from `APP_PASSWORD`.
+- `DEMO_PASSWORD`: optional read-only password. It must differ from `APP_PASSWORD`. Setting it
+  also shows a "Try the read-only demo" button that signs anyone in without typing it.
 - `API_KEY`: the same value as in `backend/.env`.
 - `BACKEND_URL`: optional, defaults to `http://127.0.0.1:8000`.
 
@@ -160,10 +161,11 @@ upload and delete. `DEMO_PASSWORD` can read documents and history and ask questi
 cannot upload or delete. Its questions are saved to the shared history.
 
 - The API checks `X-API-Key` before it reads the request body. Only `/health` is public.
-- The web page uses HTTP Basic auth. The Next.js server adds the API key to forwarded
-  requests, so the browser never receives it.
+- The web page has a login page. A signed, HttpOnly cookie keeps you signed in for 8 hours;
+  signing out clears it in that browser only. The Next.js server adds the API key to
+  forwarded requests, so the browser never receives it.
 - Writes that a browser marks as coming from another site are refused.
-- Basic auth sends the password with every request, so anything beyond localhost needs HTTPS.
+- The password and session cookie travel with requests, so anything beyond localhost needs HTTPS.
 - After 10 wrong API keys in 5 minutes from one address, the API returns `429` for 5 minutes,
   even for the right key. Keep `--no-proxy-headers` on uvicorn: without it, a local caller can
   choose its own address with an `X-Forwarded-For` header.
