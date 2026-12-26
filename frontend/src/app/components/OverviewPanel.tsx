@@ -48,7 +48,6 @@ export function OverviewPanel({ documents, documentsLoading, documentsError }: P
                 {overview.recent.length ? <ul className={styles.recentList}>{overview.recent.map((document) => <li key={document.id}><span className={styles.recentFileIcon}>{document.filename.toLowerCase().endsWith('.pdf') ? 'PDF' : document.filename.toLowerCase().endsWith('.md') ? 'MD' : 'TXT'}</span><div><strong title={document.filename}>{document.filename}</strong><span>{document.n_chunks} passages · {formatDate(document.created_at)}</span></div></li>)}</ul> : <div className={styles.overviewEmpty}><strong>Your library is ready for its first document.</strong><span>Upload a PDF, TXT or Markdown file to begin.</span></div>}
               </div>
             </div>}
-            <div className={styles.overviewActions}><a href="#documents" className={styles.overviewSecondaryLink}>Manage documents</a></div>
           </section>
   );
 }

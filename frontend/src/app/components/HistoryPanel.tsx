@@ -62,7 +62,6 @@ export function useQueryHistory() {
     try {
       const saved = await getHistoryItem(item.id);
       onOpen(saved);
-      document.getElementById("ask")?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) {
       setHistoryError(e instanceof Error ? e.message : "Could not open this saved answer.");
     } finally {

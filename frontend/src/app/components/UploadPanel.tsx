@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import styles from "../page.module.css";
 import { uploadDocument, checkFile, ACCEPTED_EXTENSIONS, type UploadedDocument } from "../lib";
 
-export function UploadPanel({ onUploaded }: { onUploaded: () => Promise<void> }) {
+export function useUpload(onUploaded: () => Promise<void>) {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploaded, setUploaded] = useState<UploadedDocument | null>(null);
@@ -29,6 +29,11 @@ export function UploadPanel({ onUploaded }: { onUploaded: () => Promise<void> })
     }
   }
 
+  return { file, setFile, uploading, uploaded, setUploaded, uploadError, setUploadError, fileInput, fileProblem, upload };
+}
+
+export function UploadPanel({ upload: state }: { upload: ReturnType<typeof useUpload> }) {
+  const { file, setFile, uploading, uploaded, setUploaded, uploadError, setUploadError, fileInput, fileProblem, upload } = state;
   return (
               <section className={styles.panel}>
                 <div className={styles.panelHeading}><div><p className={styles.eyebrow}>INGESTION</p><h2>Add documents</h2></div><span className={styles.uploadIcon}>↑</span></div>

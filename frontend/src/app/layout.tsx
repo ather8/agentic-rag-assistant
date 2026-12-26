@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Workspace } from "./components/Workspace";
 
 export const metadata: Metadata = {
   title: "Knowledge Studio | Agentic RAG",
@@ -8,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" data-scroll-behavior="smooth">
+      <body><Workspace>{children}</Workspace></body>
     </html>
   );
 }
