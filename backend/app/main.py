@@ -34,6 +34,7 @@ from app.llm import build_chat_model
 from app.models import Chunk, Document, QueryHistory
 from app.parsing import ParseError, UnsupportedFileType
 from app.retrieval import retrieve
+from app.upload_limit import LimitBodySize
 
 SNIPPET_CHARS = 200
 logger = logging.getLogger(__name__)
@@ -57,6 +58,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Agentic RAG Assistant", lifespan=lifespan)
+# The last one added runs first: the key is checked before any of the body is read
+app.add_middleware(LimitBodySize)
 app.add_middleware(RequireApiKey)
 
 
