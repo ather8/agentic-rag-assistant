@@ -1,9 +1,12 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { createLockout } from "./lockout";
 
 // One password for the whole site (HTTP Basic auth), then the backend's API key is
 // added here on the server, so the browser never sees it. This is not user accounts.
 // No matcher on purpose: every request is checked.
+
+const lockout = createLockout();
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
@@ -34,7 +37,18 @@ export function proxy(request: NextRequest) {
   if (!password || !apiKey) {
     return new NextResponse("APP_PASSWORD and API_KEY must be set.", { status: 503 });
   }
-  if (!passwordMatches(request.headers.get("authorization"), password)) {
+  // Even the right password waits, or guessing could simply carry on
+  const wait = lockout.retryAfter();
+  if (wait) {
+    return new NextResponse("Too many wrong passwords. Try again later.", {
+      status: 429,
+      headers: { "Retry-After": String(wait) },
+    });
+  }
+  const authorization = request.headers.get("authorization");
+  if (!passwordMatches(authorization, password)) {
+    // The browser's first visit sends nothing, which is not a guess
+    if (authorization) lockout.recordFailure();
     return new NextResponse("Sign in required.", {
       status: 401,
       headers: { "WWW-Authenticate": 'Basic realm="Agentic RAG", charset="UTF-8"' },
