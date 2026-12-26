@@ -32,6 +32,7 @@ Open http://127.0.0.1:3000 and sign in with any user name and your `APP_PASSWORD
 
 ```powershell
 npm run lint
+npm test
 npx tsc --noEmit
 npm run build
 ```
@@ -42,5 +43,5 @@ npm run build
 - `src/app/components/`: panels, navigation and `Workspace.tsx`, which holds the shared state.
 - `src/app/lib.ts`: API calls, types and citation parsing.
 - `src/app/page.module.css`: styles.
-- `src/proxy.ts`: password check; adds the API key on the server for `/api/` requests.
+- `src/proxy.ts`: password check and lockout (`lockout.ts`); adds the API key on the server for `/api/` requests.
 - `next.config.ts`: the backend routes the page can reach.

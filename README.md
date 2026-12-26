@@ -7,8 +7,8 @@ citations that point back to the exact passage and page. English and Arabic ques
 supported, including an Arabic question about an English document.
 
 **Status:** Backend, tool-using agent, MCP server and web page work locally, behind a
-shared API key and a page password. Answers have been [evaluated](#evaluation). Deployment is
-still to come.
+shared API key and a page password. Answers have been [evaluated](#evaluation). It is not
+hosted: run it locally.
 
 ## Screenshots
 
@@ -23,6 +23,26 @@ still to come.
 **History:** saved questions, with search and CSV export.
 
 ![History page with a saved question](docs/screenshots/history.png)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B[Browser] -->|password| N["Next.js<br/>pages and proxy"]
+    N -->|API key| A[FastAPI]
+    A -->|upload| I["Parse, chunk, embed<br/>(e5-small)"]
+    I --> D[("Postgres + pgvector<br/>documents, chunks, history")]
+    A -->|/agent/ask| G[LangGraph agent]
+    G -->|search_documents| D
+    G -->|fetch_page| W[Web page from the question]
+    G <--> L[OpenRouter model]
+    A -->|library, history, sources| D
+    C[MCP client] -->|stdio| M["MCP server<br/>read-only"]
+    M --> D
+```
+
+The web page asks questions through the agent. The MCP server is a separate way into the same
+documents; the agent does not use it. The `/ask` baseline is left out of the diagram.
 
 ## How it works
 
@@ -82,7 +102,7 @@ python -m venv .venv
 python -m pip install -r backend\requirements.txt -r backend\requirements-ml.txt
 copy backend\.env.example backend\.env      # then edit it and set API_KEY
 cd backend
-python -m uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload --no-proxy-headers
 ```
 
 Check it with http://127.0.0.1:8000/health. Every other path, including `/docs`, needs the
@@ -138,8 +158,36 @@ password can read and delete all documents and saved query history.
   requests, so the browser never receives it.
 - Writes that a browser marks as coming from another site are refused.
 - Basic auth sends the password with every request, so anything beyond localhost needs HTTPS.
+- After 10 wrong API keys in 5 minutes from one address, the API returns `429` for 5 minutes,
+  even for the right key. Keep `--no-proxy-headers` on uvicorn: without it, a local caller can
+  choose its own address with an `X-Forwarded-For` header.
+- After 10 wrong passwords in 5 minutes, the web page does the same. This is one counter for
+  everyone, so anyone's wrong guesses lock all users out.
 
 Generate a key with `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+
+## Security (OWASP review)
+
+A short self-review against common OWASP risks. It is not a penetration test.
+
+**Protected**
+
+- **Access:** every API route except `/health` needs the key; cross-site writes are refused.
+- **Password and key guessing:** temporary lockout (above).
+- **Injection:** database queries go through SQLAlchemy with bound parameters. CSV export
+  neutralises spreadsheet formulas.
+- **Server-side request forgery:** `fetch_page` is limited as described under safety rules.
+- **Prompt injection:** reduced by wrapping passages as untrusted data, not eliminated.
+- **Large uploads:** the API stops receiving a body shortly after the 10 MB limit.
+
+**Not protected**
+
+- No user accounts, roles or audit log. Anyone signed in can read and delete everything.
+- No HTTPS of its own.
+- No rate limit on valid requests, so a signed-in user can use up the model quota.
+- No masking of personal data sent to the model.
+- No automated dependency scanning.
+- Lockout counters are in memory: a restart clears them, and separate processes do not share them.
 
 ## API
 
@@ -168,7 +216,7 @@ ruff check .
 
 Tests use a deterministic fake embedder and scripted fake chat models, so they are fast and
 need no model download or API key. Database tests need `TEST_DATABASE_URL`. CI runs the
-backend tests against a pgvector Postgres container and lints and builds the frontend.
+backend tests against a pgvector Postgres container and lints, tests and builds the frontend.
 
 ## Evaluation
 
@@ -201,7 +249,7 @@ Retrieval alone, on the same questions: hit@1 0.78, hit@3 0.88 (Arabic 0.65 / 0.
 
 ## Known limitations
 
-- No user accounts, and no limit on password or key guesses.
+- No user accounts. See [Security](#security-owasp-review).
 - Cross-language retrieval is a weak spot: four of six questions that share no Latin terms
   with the passage that answers them did not find it in the top five.
 - Top retrieval scores for answerable and unanswerable questions overlap, so no similarity
@@ -212,7 +260,5 @@ Retrieval alone, on the same questions: hit@1 0.78, hit@3 0.88 (Arabic 0.65 / 0.
 - Ingestion is synchronous; background jobs are planned.
 - Scanned PDFs are not supported (no OCR). Arabic text extraction from PDFs can come out garbled.
 - The Gemini integration has not been verified against the live API.
-- A caller with a valid key can send an oversized upload that is received in full before the
-  10 MB check runs; use a proxy limit in production.
 - Questions and answers from the agent are saved in the database until you delete them.
 - The web page does not stream answers yet.
