@@ -6,9 +6,12 @@ Upload documents (`.txt`, `.md`, `.pdf`), ask questions, and get answers with nu
 citations that point back to the exact passage and page. English and Arabic questions are
 supported, including an Arabic question about an English document.
 
-**Status:** Backend, tool-using agent, MCP server and web page work locally, behind a
-shared API key and a page password. Answers have been [evaluated](#evaluation). It is not
-hosted: run it locally.
+**Live demo:** https://agentic-rag-assistant-one.vercel.app/ (click "Try the read-only demo"; no password needed)
+
+**Status:** Backend, tool-using agent, MCP server and web page work, behind a shared API key and
+page passwords. The web app and API are hosted on Vercel with Neon Postgres; the MCP server runs
+locally. Answers have been [evaluated](#evaluation). The free agent model has a daily request
+limit, so the demo can be unavailable for a while.
 
 ## Demo
 
